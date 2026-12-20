@@ -1,0 +1,242 @@
+# Hungry Horace — faithful isometric 48K port
+
+This is not a remake or an inspired-by game. The original 1982 Hungry
+Horace code supplied by Supratim runs at its original addresses and
+makes every gameplay decision: the four parks, Horace, guards and their
+AI/release timers, bell and panic behaviour, lunch dropping, flowers,
+gates/teleports, exits, scoring, extra lives, demo/attract mode, sounds
+and keyboard handling are the original logic and data.
+
+Only the rendering is redirected:
+
+- Original gameplay screen writes go to a shadow Spectrum screen at
+  `$8000` (bitmap) / `$9800` (attributes), so the original collision,
+  tile, sprite save-under and scoring code sees exactly the 2D screen
+  it expects.
+- A new isometric renderer at `$9B00` reads the original variables and
+  shadow state and draws the real display at `$4000` / `$5800`.
+- Horace, guards, bell and lunch are the original 16x16 sprite bitmaps,
+  billboarded into the isometric park. Wall tiles become raised
+  isometric hedge segments according to the original tile types;
+  flowers, exits and gate openings are drawn at their original cells.
+- Everything is greyscale: hedges are checkerboard-dithered black on
+  grey with a solid top edge, and Horace, guards, bell, lunch, flowers,
+  exits, gates, HUD and title are solid black on grey. Hedge vertical
+  thickness is normalised to 8 pixels in every occupied pattern
+  column (half Horace's 16-pixel height); the 13-row pattern bounding
+  box is the isometric slope. The loading screen bitmap is original
+  with attributes converted to black/grey/white. Caught and game-over
+  flashes use the Spectrum flash bit in black/grey.
+
+## Files
+
+- `build/hungry-horace-isometric-48k.tap` — 48K tape image. BASIC loader
+  loads the original loading screen, patched original code at `$5FB5`,
+  renderer/background data at `$9B00`, then `RANDOMIZE USR 24576`.
+- `build/hungry-horace-isometric-48k.sna` — 48K snapshot starting at
+  `$6000` for instant emulator loading.
+- `build/hungry-horace-isometric-48k.png` — screenshot.
+- Source package: renderer assembly, patch/build scripts, test harness,
+  Makefile and these notes. The build inputs include the extracted
+  original code block and loading screen from the supplied TZX, because
+  the faithful port necessarily contains the original game. Private
+  delivery only; do not redistribute the original game code.
+
+## Controls (original)
+
+- `Q` up, `Z` down, `I` left, `P` right
+- Number-key alternatives from the original: `4` up, `3` down,
+  `1` left, `8` right
+- `T` toggles the original sound/border behaviour
+- Any key at the title starts play; demo mode runs after the title
+  timeout, as in the original. There is no pause, as in the original.
+
+## Exact patches to the original binary
+
+`tools/make_patched.py` changes only rendering destinations and hooks:
+
+- Gameplay bitmap operands `$4000 -> $8000` at operand addresses
+  `$6141 $6150 $616A $6213 $656C $65C8 $6BDA $6C24 $6C6C $6CC6`
+- Gameplay bitmap operands `$4007 -> $8007` at `$6196 $65F3 $6749`
+- HUD attribute flash operand `$5800 -> $9800` at `$6184`
+- `$6146` park draw call -> `IsoParkDraw`
+- `$624A` delay/bell-sound call -> `IsoFrame` (renders, then jumps to
+  the original delay/sound routine)
+- `$69CC` delay-loop call -> `IsoDelay` (subtracts renderer time from
+  the original delay count)
+- `$6766` caught-sequence Horace draw -> `IsoCaught`
+- `$604C` intro/banner draw -> `IsoTitle` (centred VGA-font
+  credit text; original title music/attract/key loop unchanged,
+  cycle-padded), and title-loop iteration padded by
+  `IsoTitleDelay` for the removed flashing attribute cycles
+- `$6C0F` attribute-address routine -> `IsoAttrAddr`, which maps
+  gameplay position offsets and the shadow bitmap to shadow attributes
+  `$9800`, while the title screen's real bitmap address still maps to
+  real attributes `$5800`
+- Greyscale attribute constants: title clear `$6024` `$3F -> $38`;
+  caught/game-over colour-cycle masks at `$675F $67F7` become
+  `AND 0`, and their `OR $38` operands at `$6761 $67F9` become
+  `OR $B8` (black/grey flash). The title colour cycle itself is
+  skipped by the intro hook above
+
+Changed bytes: 34 rendering patches, plus 12 intro bytes
+(`CALL IsoTitle; JP $6086` at `$604C`, `CALL IsoTitleDelay;
+JP $60AA` at `$6086`).
+No park data, sprite data, AI, movement, scoring, sound or timing
+constants are changed.
+
+## Memory map
+
+- `$4000-$57FF` real bitmap, `$5800-$5AFF` real attributes
+- `$5FB5-$7FFF` original code/data/variables, entry `$6000`
+- `$8000-$97FF` shadow bitmap, `$9800-$9AFF` shadow attributes
+- `$9B00-$AF20` isometric renderer code/data (free gap `$AF21-$AFFF`, 223 bytes)
+- `$B000-$C7FF` static isometric background bitmap
+- `$C800-$CAFF` static isometric background attributes
+- `$CB00-$CEFF` renderer tile-state copy of the current park
+- `$CE00/$CF00` previous/current dynamic object lists
+- `$CF80/$CFA0` converted lunch sprites
+- `$D000-$D7FF` pre-shifted original sprite cache
+- `$D800-$F9C8` RLE-compressed greyscale isometric park backgrounds
+- `$F9C9-$FACF` intro credit text
+- `$FAD0-$FDCF` VGA 8x8 intro font (ASCII 32-127, 768 bytes;
+  tuklusan/font8x8, IBM public domain VGA glyphs, bit-reversed)
+- `$FDD0-$FFFF` free (560 bytes, largest contiguous free block;
+  ~1,135 bytes total including buffer slack)
+
+## Timing and audit (2026-12-12)
+
+Literal cycle-for-cycle identity is impossible once a different
+renderer draws a different picture, so the port preserves the original
+main-loop period instead: renderer work is charged against the
+original delay routine, which is shortened by the estimated renderer
+cost. Headless libz80ex harness measurements (OpenSE ROM), stopping
+after the same number of original main-loop iterations:
+
+- Scripted play, 2,000 loops: original median loop 32,929 T-states,
+  mean gameplay loop 34,543; isometric port median 33,016 (+0.3%),
+  mean 39,845 (+15%). End state matched: park 1, lives 3, score 50,
+  same Horace position and lunch timer. The mean is pulled up by
+  movement/animation frames where several 16x16 sprites are restored
+  and redrawn; ordinary loops are cycle-close.
+- Four guards released, 80 loops: original median 57,666, mean
+  63,114; port median 58,352 (+1.2%), mean 73,289 (+16%). Guard
+  positions/directions matched exactly. With four active guards the
+  original delay count is almost exhausted, so renderer work cannot
+  be fully charged against it.
+- Park transitions remain slower than the original (background
+  decompression, first-park sprite-cache build and display copy).
+
+Scenario audit, original vs port at the same loop count (state matched
+unless noted):
+
+- Bell: Horace reaching the cell adjacent to the park-1 bell scored
+  210, cleared the bell and set panic to 996 in both; the guard used
+  the original panic sprite.
+- Multiple guards: all four released guards moved and rendered;
+  positions/directions matched.
+- Park loopback: advancing from park 4 returned to park 1 and
+  decremented speed 8 -> 7 in both.
+- Exit and gate: park 1 exit advanced to park 2; gate teleport moved
+  Horace to the original destination in both.
+- Scoring: flower 10; panic guard capture 100 with guards reset and
+  stunned; extra life at 10,000. Lunch/fruit dropping is original
+  logic and the dropped lunch is now rendered (see below).
+- Caught/game over: lives 3 -> 2 and play resumed; lives 1 -> game
+  over and demo/title flow, in both.
+
+Bugs found by this audit and fixed: dropped lunch was never rendered
+(previous-object count was never set); sprite-cache addressing wrapped
+for sprite index >= 4, garbling most Horace/guard/bell frames; exact
+stun/teleport timers in the render checksum caused full redraws every
+loop. Animation frames now update when the original animation frame
+bits change, not only on movement. Later rendering fixes:
+park draw forces a full dynamic redraw (stale previous objects could
+leave the bell undrawn), neighbour redraw uses exact rectangle
+overlap (a 20px threshold missed 24px-wide phase-4 sprite rectangles,
+erasing bell/fruit until their next frame), and sprites use masked
+OR over hedges. Bell placement verified: park 1 setup word $106A =
+char (10,19) in both original and port; its raised sprite against the
+8px hedge north of it makes it look further back than its footprint.
+
+Expanded visual/behavioural audit (`tools/audit_visual_behavior.py`,
+48 paired original-vs-port scenarios at equal loop counts): demo,
+play start, Q/Z/I/P and 4/3/1/8 controls, blocked direction, sound
+toggle, entry/bell/exit/flower in all four parks, gates in parks
+1/2/4, teleport invisibility, lunch drop and eat (+50), staggered
+guard release, four guards and panic, panic capture, caught, game
+over, extra life, hi-score, speed loopback including minimum speed,
+and 2,000-loop scripted play/demo. 46/48 matched exactly on headline
+state; the two diffs were a sound-mask difference from T-key frame
+alignment in the caught scenario and long-run guard-RNG divergence
+after caught/game-over/demo progression. Visual checks: all four
+parks, demo/play/panic/lunch/caught/game-over scenes inspected;
+gameplay attributes only $38/$B8, loading screen $07/$47; park-1
+bell object visible with stable pixel count across animation frames;
+dropped fruit pixel count stable across 140-230 loops. A foreground-
+hedge occlusion redraw was tried and rejected: it cost enough
+renderer time to disturb long-run timing/input alignment, so depth
+remains masked-OR billboarding.
+
+## Building
+
+Requirements: `pasmo`, `python3`, and for the test harness `gcc` with
+`libz80ex-dev` plus a Spectrum ROM.
+
+Build inputs not in this repo (distribution constraints):
+`analysis/code.bin` and `analysis/screen.scr` extracted from the
+original tape, and generated `src/backgrounds.bin`. A fresh clone
+therefore cannot rebuild the HH tape until those are supplied
+from an original tape the builder owns; the engine and adapter
+source are complete. New ports follow `../../AGENTS.md`.
+
+```sh
+make all    # TAP + SNA in build/
+make test   # headless scripted play run, writes analysis/iso-play.ppm
+```
+
+`src/backgrounds.bin` holds the four pre-drawn greyscale isometric
+park backgrounds. Regenerate with `python3 tools/make_backgrounds.py`
+(it reads the original park maps, dithers the 8-pixel hedges, and
+updates the decompressor stream addresses in `src/iso_renderer.asm`),
+then rebuild. `python3 tools/audit.py` reruns the original-vs-port
+scenario audit.
+
+## Known limitations
+
+- Horace, guards and lunch are drawn with masked OR, so dithered
+  hedges show through transparent sprite pixels instead of being
+  blanked by the sprite rectangle. The bell also uses masked OR (rectangle clearing ate into hedges) so
+  it stands out from hedges. There is no colour clash: every gameplay
+  attribute is black/grey ($38, or $B8 while flashing).
+- The isometric view is smaller than the original 2D park because the
+  full 32x24 park is fitted into the display with the HUD.
+- Park-transition pause is longer than the original (see Timing).
+- Demo-mode HUD text can appear inverted while the original HUD
+  attribute flash is active; that flash behaviour comes from the
+  original code.
+
+## Generic isometric engine
+
+The renderer is split into a reusable engine (`engine/`, see
+`doc/API.md` and `doc/PORTING.md`) and the Hungry Horace
+adapter (`adapter/`, engine in `../../engine/`). Other 2D Spectrum games can reuse the engine
+by writing an adapter: configuration, object/tile/HUD callbacks,
+sprite-index mapping, and scene/frame/delay hooks.
+
+Intro text uses the VGA 8x8 font from tuklusan/font8x8 (Daniel Hepper
+font8x8, IBM public domain VGA glyphs via Marcel Sondaar; public
+domain), bit-reversed for the Spectrum. The SNA sets BORDCR to
+BORDER 7 like the TAP loader, so the ROM beeper border stays white
+instead of flashing black/white against the game sound writes.
+
+## Status (2026-12-20)
+
+Hungry Horace 3D current build (intro-screen update
+2026-12-20); current TAP SHA-256
+`8ebe2f754fe646a5cfedb8d2dc81cdddf85e4ebb65fb85eb3a0ff803661a8eaa`
+(VGA-font credit intro, BORDCR border fix). Delivery tape in
+Google Drive folder `muse.ai`; source/docs/tests in this repo
+on `main` only. Known limitations: isometric view smaller than
+2D, greyscale only, no true foreground occlusion. To convert
+another game, follow `AGENTS.md` at the repo root.
