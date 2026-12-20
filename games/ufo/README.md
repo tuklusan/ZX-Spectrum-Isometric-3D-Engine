@@ -1,0 +1,194 @@
+# UFO 3D (isometric port, ZX Spectrum 48K)
+
+Faithful isometric 3D conversion of **UFO** by Julian Wood,
+(c) 1984 Julian Wood, published as a type-in in *Your Computer*,
+December 1984, pages 135-137. Credits verified from the tape title
+screen ("(c)Julian Wood 1984"), the magazine listing text supplied
+with the tape (`YC8412w412135UFO.TXT` in the supplied `UFO.zip`,
+which also contains unrelated ZX81 BASIC HiRes and Digger items),
+the magazine contents page (UFO, page 135, Julian Wood) and the
+World of Spectrum quick list (UFO, 1984, Your Computer, maze, 16K).
+
+Original game logic, data, scoring, controls, sound and timing
+constants run unchanged; only rendering changes. The 2x2 wall
+blocks become raised checkerboard-dithered isometric terraces
+(east = screen down-right, south = screen down-left), and the
+human, the chasing aliens and the pulsing energy block are the
+original 8x8 UDG bitmaps scaled x2 and billboarded over them.
+Greyscale only (black/grey/white, attribute `$38` everywhere on
+the real display, white border).
+
+Controls are the original keys: **6** left, **7** right, **8** up,
+**9** down, **0** halt (waits for another key), **SPACE** to play.
+Collide with the energy block (embedded in a wall) to gain the
+power to kill one alien; the powered human is ringed in the port
+(the original gives no visual powered indication). After a kill,
+go to the bottom row and press down to deposit the dead alien;
+deposited aliens are shown along the bottom edge and score a
+bonus when the timer reaches zero. Each screen adds an alien, up
+to ten.
+
+The standard VGA-font intro (`engine/iso_intro.asm` +
+`engine/vga_font.asm`, opt-in; font source `tuklusan/font8x8`,
+IBM public-domain VGA glyphs) replaces the title banner on the
+real display, then re-enters the original title loop: its
+colour-cycling checkerboard banner draws into the shadow screen
+while the original beeps and SPACE start control run with their
+original timing. The controls line, sound sweep and start tune
+are likewise the original code.
+
+## How it works
+
+UFO is entirely machine code: a BASIC loader (`UFO`, 469 bytes,
+no autostart) that animates "UFO IS LOADING", loads CODE `c`
+24500,1663 and calls `RANDOMIZE USR 25807` ($64CF). The port
+keeps the original code running and redirects its rendering,
+mirroring the Hungry Horace shadow-screen method:
+
+* A new autostart loader CLEARs 24499, sets BORDER/PAPER 7,
+  INK 0, loads the patched original code and the renderer at
+  $9B00, and calls the original entry $64CF.
+* 17 patches to the original code block (asserted byte-for-byte
+  by `tools/make_patched.py`, listed in `build/patches.txt`):
+  nine screen-write destinations redirected to the shadow screen
+  at $8000/$9800 (CLS, print-char, set-print-position,
+  get-attribute collision reads, wall/border/bottom attributes),
+  two border values blue -> white (greyscale), and six call-site
+  hooks (title -> intro + original title loop, draw-field ->
+  scene hook, tune -> render-then-tune, delay -> delay hook,
+  read-keys/move -> move-then-render, print GAME OVER ->
+  greyscale copy). No logic, data, scoring, sound or timing
+  constants are altered.
+* The adapter (`adapter/`) reads the original variables
+  ($5B00-$5B1F score/human/lives/time/energy/aliens, $5CB0
+  flags, $5CB1 deposited count) and the shadow screen, builds
+  the terrace background from the shadow wall attributes
+  ($20 cells), and feeds objects to the generic engine. Aliens
+  and the energy block are drawn exactly when the original draws
+  them (shadow attribute $45/$46), so spawned-but-inactive
+  aliens stay invisible as in the original. Eating the energy
+  block turns its wall cell into a passable hole: that terrace
+  is erased from the background and neighbouring wall cells are
+  redrawn. The HUD row (SC/LI/TI/HI) and the deposited-alien
+  bottom row are copied from the shadow, greyscale.
+* Renderer cost is charged against the original 5121-iteration
+  delay loop (engine `IsoCostUnits` plus an adapter allowance
+  scaled by the number of changed objects), preserving the
+  original loop period. **No `engine/` files were changed** for
+  this port; Hungry Horace and Zebbedy keep their existing code
+  paths and hashes.
+
+`tools/make_patched.py` regenerates the patched code from the
+user-supplied original tape (.tap or .tzx) and asserts every
+block name/size and patched byte. Original and delivery tapes
+are never committed.
+
+## Memory map
+
+```
+$4000-$57FF real bitmap          $5800-$5AFF real attributes
+$5B00-$5B1F original game variables (score/human/aliens...)
+$5FB3       original stack top (below the code, as original)
+$5FB4-$662B original UFO code (17 rendering patches only)
+$662C-$7FFF free (6,612 bytes, largest contiguous block)
+$8000-$97FF shadow bitmap        $9800-$9AFF shadow attributes
+$9B00-$AD87 renderer (4,744 bytes: code, patterns, intro, font)
+$AD88-$BFFF free (4,728 bytes)
+$C000-$D7FF isometric background bitmap
+$D800-$DAFF background attributes
+$DB00-$DDFF tile-state area (engine layout, unused by adapter)
+$DE00-$DEBF previous objects     $DF00-$DFBF current objects
+$E000-$E22F sprite cache (7 x 80)
+$E800-$E8DF sprite table built at setup from the original UDGs
+$E8E0-$FFFF free (5,920 bytes)
+```
+
+Total free in the gaps above: 18,812 bytes.
+
+## Build
+
+```
+make ORIGINAL=/path/to/UFO.tap
+make test ORIGINAL=/path/to/UFO.tap   # paired audit
+```
+
+Requires `pasmo` (Makefile `PASMO`, default
+`~/workspace/tools-bin/pasmo`) and, for the audit harness,
+`gcc` + libz80ex and a 48K ROM (`ROM` env, default
+`~/workspace/tools-bin/roms/48.rom`).
+
+Delivery tape: `ufo-isometric-48k.tap`, 6,552 bytes,
+SHA-256 `9f989406ed2bf7d13a81c3a4ab81fad54f552e3b91fcdb656c3e0336d32b7a60`,
+MD5 `193635e183876629a458eea5fbb33be8`, in Google Drive folder
+`muse.ai` with `ufo-isometric-48k.png`. The good original
+tape extracted from the supplied zip is saved there as
+`UFO.tap` (2,182 bytes, SHA-256
+`88226d21485d335d4cb3f5e0ed8f7bccf5699646b0c3a944796420780c236611`).
+
+## Acceptance results (2026-12-20)
+
+Paired audit (`tools/audit.py`, headless libz80ex harness with
+the original 48K ROM, equal player-step counts by key-read
+entries at $6276, loop-aligned scripted keys, forced RNG seed):
+**14/14 scenarios ok**, repeated fresh with zero defects.
+Scenarios: no-input, move right, right edge, left blocked, up
+corridor, up wall-blocked, down no-deposit, energy pickup
+(x2, powered), kill + deposit, death, game over, time-up to
+level 2, level-5 aliens, 300-step long play. In strict
+scenarios the port shadow screen matches the original real
+screen byte-for-byte (bitmap and attributes) and headline state
+(score/lives/time/human/energy/alien slots/flags/deposited)
+matches exactly. Real-display attributes are only `$38` and the
+border is white. The 0=HALT key was also exercised manually on
+both versions (frame-timed keys).
+
+Screenshots inspected in the harness: intro, gameplay (terraces,
+human, alien, pulsing energy, HUD), powered ring, kill/deposit
+(deposited alien on the bottom edge), level-5 aliens, time-up
+level 2, death, GAME OVER text over the scene, long play.
+
+Timing (player-step period): no-input original median
+133,358 T-states (26.20 steps/s), port median 136,799
+(25.54 steps/s, +2.6%); moving right original median 168,861
+(20.69/s), port 172,304 (20.28/s, +2.0%); 300-step long play
+original median 152,175 (22.96/s), port 152,536 (22.91/s,
++0.2%). Mean/p95 are higher in the port on scene transitions
+(death/time-up background rebuild + copy) and in the level-5
+scenario (median 160,923 vs 133,358, 21.71 vs 26.20 steps/s)
+where five aliens move; controls are sampled once per step
+exactly as the original and the game remains human-playable at
+close to the original pace.
+
+Hungry Horace protection: no engine files changed; HH rebuilt
+from clean and its TAP is identical,
+SHA-256 `8ebe2f754fe646a5cfedb8d2dc81cdddf85e4ebb65fb85eb3a0ff803661a8eaa`
+(40,658 bytes). Zebbedy likewise rebuilt identical,
+SHA-256 `5377aab624034309981adb60009ca741c2b9f59c3b8d341f3fb825f0fe7ed78f`
+(11,591 bytes).
+
+## Known limitations / caveats
+
+* Energy/alien spawn randomness is seeded from the Spectrum
+  FRAMES bytes at entry, so positions differ between runs
+  (original load timing vs port intro timing), exactly as
+  between two original loads. The audit forces the seed for
+  deterministic paired comparison.
+* The powered-human ring is a rendering addition: the original
+  shows no visual difference when powered. No logic changes.
+* GAME OVER is copied greyscale without the original flashing
+  attribute; the title banner's colour cycling happens in the
+  shadow screen while the greyscale intro is displayed, with
+  the original beeps and SPACE start preserved.
+* Audio (beeps and tunes) code and constants are unchanged but
+  were not audibly verified headlessly; renderer time is
+  charged against the delay loop, so beep spacing is close to
+  the original.
+* Not verified on real hardware; verified in the headless
+  harness with the original 48K ROM.
+* Note: the terrace pattern copied from the Zebbedy adapter
+  was missing one phase-4 row in `TerracePat0` (37 of 40
+  bytes), which shifted phase-4 terrace bottoms up a row and
+  left stray checker pixels. This port's copy is corrected;
+  Zebbedy itself was not changed (its tape hash above is
+  unchanged) and may want the same one-row fix in a separate
+  delivery.

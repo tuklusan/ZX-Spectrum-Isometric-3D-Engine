@@ -5,9 +5,10 @@ Horace 3D. Original 2D game logic runs unchanged; an adapter
 feeds entity state to the generic engine, which paints the
 real display.
 
-**Project status: Zebbedy 3D added 2026-12-20.**
+**Project status: UFO 3D added 2026-12-20.**
 This repo contains the generic isometric engine, the Hungry
-Horace 3D reference port, and the Zebbedy 3D port.
+Horace 3D reference port, the Zebbedy 3D port, and the UFO 3D
+port.
 
 ## Layout
 
@@ -18,7 +19,8 @@ Horace 3D reference port, and the Zebbedy 3D port.
 ├── engine/                 generic isometric engine (Z80)
 └── games/
     ├── hungry-horace/      reference adapter
-    └── zebbedy/            BASIC-game adapter (shadow PRINT)
+    ├── zebbedy/            BASIC-game adapter (shadow PRINT)
+    └── ufo/                machine-code adapter (shadow screen)
         └── src/ adapter/ tools/ build/
 ```
 
@@ -35,6 +37,11 @@ Horace 3D reference port, and the Zebbedy 3D port.
   UFO/robot/alien stages. See `games/zebbedy/README.md`.
   Delivery tape `zebbedy-isometric-48k.tap` SHA-256
   `5377aab624034309981adb60009ca741c2b9f59c3b8d341f3fb825f0fe7ed78f`.
+
+- **UFO 3D** (48K): faithful machine-code maze, greyscale
+  isometric wall terraces, human/aliens/energy block. See
+  `games/ufo/README.md`. Delivery tape `ufo-isometric-48k.tap`
+  SHA-256 `9f989406ed2bf7d13a81c3a4ab81fad54f552e3b91fcdb656c3e0336d32b7a60`.
 
 Delivery tapes are in Google Drive folder `muse.ai`
 (binaries are not committed to GitHub). Source/docs/tests are

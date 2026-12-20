@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Patch the original UFO code block for the isometric port.
+
+Reads the user-supplied original tape (.tap or .tzx, never committed),
+verifies its blocks, and writes build/ufo-code-patched.bin plus
+build/patches.txt.  Original logic, data, scoring, controls, sound
+and timing constants are unchanged; the 17 patches are rendering
+destinations (real screen -> shadow screen $8000/$9800), greyscale
+border values, and call-site hooks into the adapter.
+"""
+import struct
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BUILD = ROOT / "build"
+CODE_BASE = 24500
+CODE_LEN = 1663
+
+
+def tap_blocks(data):
+    blocks = []
+    i = 0
+    while i < len(data):
+        ln = struct.unpack("<H", data[i:i + 2])[0]
+        blk = data[i + 2:i + 2 + ln]
+        assert len(blk) == ln and blk[0] in (0, 0xFF)
+        blocks.append(blk[1:-1])
+        i += 2 + ln
+    return blocks
+
+
+def tzx_blocks(data):
+    assert data[:8] == b"ZXTape!\x1a"
+    blocks = []
+    i = 10
+    while i < len(data):
+        bid = data[i]
+        if bid == 0x10:
+            ln = struct.unpack("<H", data[i + 3:i + 5])[0]
+            blocks.append(data[i + 6:i + 4 + ln])
+            i += 5 + ln
+        elif bid == 0x30:
+            i += 2 + data[i + 1]
+        elif bid == 0x32:
+            i += 3 + struct.unpack("<H", data[i + 1:i + 3])[0]
+        else:
+            raise AssertionError(f"unsupported TZX block {bid:#x}")
+    return blocks
+
+
+def symbols():
+    syms = {}
+    for line in (BUILD / "iso_renderer.sym").read_text().splitlines():
+        parts = line.split()
+        if len(parts) == 3 and parts[1] == "EQU":
+            syms[parts[0]] = int(parts[2].rstrip("H"), 16)
+    return syms
+
+
+def main():
+    src = Path(sys.argv[1])
+    data = src.read_bytes()
+    blocks = tzx_blocks(data) if data[:8] == b"ZXTape!\x1a" else tap_blocks(data)
+    # BASIC "UFO" (469) + CODE "c" 24500,1663
+    assert len(blocks) == 4, len(blocks)
+    hdr = blocks[2]
+    assert hdr[0] == 3 and hdr[1:2] == b"c", hdr[:12]
+    length, start = struct.unpack("<HH", hdr[11:15])
+    assert (length, start) == (CODE_LEN, CODE_BASE), (length, start)
+    code = bytearray(blocks[3])
+    assert len(code) == CODE_LEN
+    syms = symbols()
+    patches = []
+
+    def patch(addr, old, new, why):
+        off = addr - CODE_BASE
+        assert bytes(code[off:off + len(old)]) == bytes(old), (
+            f"{addr:#06x}: {code[off:off+len(old)].hex()} != {bytes(old).hex()}")
+        code[off:off + len(new)] = bytes(new)
+        patches.append(f"${addr:04X}: {bytes(old).hex(' ')} -> "
+                       f"{bytes(new).hex(' ')}  {why}")
+
+    def word(v):
+        return [v & 0xFF, v >> 8]
+
+    # shadow screen destinations
+    patch(0x5FD2, word(0x4000), word(0x8000), "CLS bitmap -> shadow")
+    patch(0x5FD5, [0x58], [0x98], "CLS bitmap end -> shadow")
+    patch(0x5FDD, [0x5B], [0x9B], "CLS attribute end -> shadow")
+    patch(0x6039, [0x58], [0x98], "get-attribute -> shadow (collision)")
+    patch(0x60EA, [0x58], [0x98], "print-char attribute -> shadow")
+    patch(0x6110, [0x40], [0x80], "set-print-position -> shadow")
+    patch(0x6075, word(0x5840), word(0x9840), "wall attributes -> shadow")
+    patch(0x6093, word(0x581F), word(0x981F), "right border attr -> shadow")
+    patch(0x609D, word(0x5AE0), word(0x9AE0), "bottom row attr -> shadow")
+    # greyscale border (original blue, border 1)
+    patch(0x604E, [1], [7], "playfield border white (greyscale)")
+    patch(0x6118, [1], [7], "title border white (greyscale)")
+    # call-site hooks
+    patch(0x64E6, word(0x6117), word(syms["IntroHook"]),
+          "CALL title -> intro + original title loop")
+    patch(0x6512, word(0x604D), word(syms["SceneHook"]),
+          "CALL draw-field -> scene hook (shadow + background)")
+    patch(0x6530, word(0x621A), word(syms["PreMusicHook"]),
+          "CALL tune -> render frame, then tune")
+    patch(0x6540, [0x01, 0x01, 0x14],
+          [0xCD] + word(syms["DelayHook"]),
+          "LD BC,5121 delay -> delay hook (renderer cost charged)")
+    patch(0x6549, word(0x6276), word(syms["FrameKeysHook"]),
+          "CALL read-keys/move -> move, then render frame")
+    patch(0x6596, word(0x600C), word(syms["GameOverHook"]),
+          "CALL print GAME OVER -> shadow + greyscale copy")
+    assert len(patches) == 17, len(patches)
+    BUILD.mkdir(exist_ok=True)
+    (BUILD / "ufo-code-patched.bin").write_bytes(code)
+    (BUILD / "patches.txt").write_text(
+        "UFO isometric port: 17 rendering patches to the original\n"
+        "code block (24500,1663).  No logic/data/scoring/sound/\n"
+        "timing constants changed.\n\n" + "\n".join(patches) + "\n")
+    print(f"patched code {len(code)} bytes, {len(patches)} patches")
+
+
+if __name__ == "__main__":
+    main()
