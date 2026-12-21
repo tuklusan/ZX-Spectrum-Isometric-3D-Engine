@@ -1,58 +1,23 @@
-# Isometric 3D Engine for ZX Spectrum 2D Games — API
+# ZX Spectrum isometric 3D engine API
 
-A reusable Z80 isometric renderer extracted from the faithful Hungry
-Horace 48K port. The host game keeps its original logic; an *adapter*
-feeds entity state to this engine, which paints the real display.
+The contract between the generic Z80 isometric renderer and a
+game-specific adapter: configuration, object format, entry
+points, adapter callbacks, host obligations and the timing
+model. How the pieces fit together is in the
+[engine architecture](ARCHITECTURE.md); the source files are
+indexed in the [engine source index](../engine/README.md); and
+converting a game is covered by the
+[porting guide](PORTING.md) and the
+[AI-agent conversion workflow](../AGENTS.md). All paths in this
+document are relative to `doc/` unless stated.
 
-## Architecture
-
-```
-original 2D game logic ──► shadow screen / state variables
-                                  │  adapter reads state
-                                  ▼
-adapter (game-specific) ──► object list + tile changes
-                                  │
-                                  ▼
-engine (generic) ──► diff vs previous frame, restore changed
-                     rectangles from static background, redraw
-                     changed objects in depth order, masked-OR
-                                  │
-                                  ▼
-                          real display $4000/$5800
-```
-
-Only rendering changes. Game logic, AI, scoring, sound and timing
-constants stay original. Where the host has a delay/wait loop
-with headroom, renderer cost is charged against it (see Timing
-model); a host with no delay loop, or one already exhausted,
-runs slower than the original by the renderer cost, which the
-adapter must measure and disclose (Zebbedy, a BASIC game with
-no delay loop, is ~21% slower in stage 1).
-
-## Files
-
-| File | Role |
-|---|---|
-| `iso_decompress_cache.asm` | RLE background decompressor, pre-shifted sprite cache builder |
-| `iso_render_dynamic.asm` | Frame renderer: change detection, restore, neighbour marking, depth-ordered redraw |
-| `iso_coords.asm` | Tile indexing, Spectrum position-offset → char coords |
-| `iso_objects_sprites.asm` | Object construction/sort/compare, rectangle restore, masked-OR sprite draw |
-| `iso_pattern_screen.asm` | Pattern blit (0/4px phase), screen/attribute address helpers |
-| `adapter_template.asm` | Skeleton adapter with every required callback |
-| `iso_intro.asm` | Optional intro-screen helper: caller-positioned credit text (opt-in) |
-| `vga_font.asm` | VGA 8x8 font for the intro helper (IBM public domain) |
-
-Docs: `../AGENTS.md` (agent conversion workflow), `API.md` (this
-document), `PORTING.md`, `ARCHITECTURE.md`, and
-`../engine/README.md` (file index) (all paths in this
-document are relative to `doc/` unless stated).
-
-The Hungry Horace adapter lives in `../games/hungry-horace/adapter/` and is the reference
-implementation (classic modules). Shared-engine changes must not break Hungry Horace:
+The [Hungry Horace adapter](../games/hungry-horace/adapter/) is
+the reference implementation (classic modules).
+Shared-engine changes must not break Hungry Horace:
 rebuild HH and re-run its audit/scenes before shipping; prefer
 opt-in/configured paths so HH keeps its existing code path.
 
-## Configuration (adapter must define before including engine)
+## Configuring the engine (adapter must define before including it)
 
 ```asm
 ISO_MAX_OBJECTS   EQU 7        ; object slots (16 bytes each)
@@ -86,7 +51,7 @@ compressed backgrounds and intro font (768) + text. On a 48K
 Spectrum with a 16K original game this fits comfortably above
 the original code.
 
-## Projection
+## Isometric projection and sprite anchoring
 
 World is a 32×24 grid of character cells. Cell `(x,y)` centre:
 
@@ -142,7 +107,7 @@ Limits: `ISO_OBJECT_SIZE` must be 16 (strides are hardcoded),
   runtime-background ports use).
   RLE: control 0..127 = literal run of n+1 bytes; 128..255 = repeat
   next byte n-125 times. Backgrounds are pre-rendered offline
-  (see `../games/hungry-horace/tools/make_backgrounds.py`).
+  (see the [Hungry Horace background builder](../games/hungry-horace/tools/make_backgrounds.py)).
 - `BuildSpriteCache` — builds pre-shifted cache from
   `ISO_SPRITE_TABLE`/`ISO_SPRITE_COUNT`, then calls adapter callback
   `AdapterExtraSprites`. Idempotent (built flag).
@@ -168,7 +133,7 @@ Limits: `ISO_OBJECT_SIZE` must be 16 (strides are hardcoded),
   records, `$FF` terminated); draws the supplied text records
   in the VGA 8x8 font. Caller clears screen/attributes first
   and supplies the row/col values (centred, per the standard
-  in `../AGENTS.md`); the helper does not centre text itself.
+  in the [agent conversion workflow](../AGENTS.md)); the helper does not centre text itself.
   It also hardcodes the real bitmap at `$4000` and ignores
   `ISO_SCREEN_BMP`, so it only suits ports whose display is
   the standard screen.
@@ -208,8 +173,8 @@ Limits: `ISO_OBJECT_SIZE` must be 16 (strides are hardcoded),
   That saving is local to this callback: the engine as a
   whole clobbers IX/IY (and other registers), so scene/frame/
   delay hooks must preserve the host game's IX/IY and shadow
-  registers across the whole engine call (see `../AGENTS.md`
-  traps).
+  registers across the whole engine call (see the traps in the
+  [agent conversion workflow](../AGENTS.md)).
 - Scene/level draw hook — build the static background buffer
   (pre-rendered RLE via `EngineDecompress` for the contiguous
   Hungry Horace layout, or built at runtime as Zebbedy/UFO
@@ -227,8 +192,9 @@ Limits: `ISO_OBJECT_SIZE` must be 16 (strides are hardcoded),
 ## Required adapter state variables
 
 The engine references adapter-defined variables; define all of
-these in adapter data (see `../engine/adapter_template.asm` for
-the full list with sizes): `AddSlot/AddType/AddX/AddY/AddAttr/
+these in adapter data (see the
+[adapter template](../engine/adapter_template.asm) for the full
+list with sizes): `AddSlot/AddType/AddX/AddY/AddAttr/
 AddSprite` (AddObject inputs), `ObjCurCount/ObjPrevCount`,
 `ForceDynamic`, `StateSum/PrevStateSum`,
 `IsoCostUnits`, `SpriteCacheBuilt`, `CacheSrc/CacheDst`,
@@ -260,7 +226,7 @@ Typical integration patches only screen-write destinations (to a
 shadow screen) and a handful of call sites. Hungry Horace needed
 30 rendering bytes plus 12 intro bytes.
 
-## Timing model
+## Renderer timing model
 
 `RenderDynamic` adds to `IsoCostUnits` in host delay-loop
 units: checksum-unchanged frame +80, changed-object frame
@@ -279,7 +245,7 @@ frames. Literal cycle identity is impossible with a different
 renderer; median loop period within ~1% is achievable only
 when the delay loop can absorb the renderer cost.
 
-## Limitations
+## Engine limitations
 
 - Billboard sprites, masked-OR over background: no true foreground
   occlusion (tried; timing cost rejected it).

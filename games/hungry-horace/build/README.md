@@ -1,7 +1,7 @@
-# Build outputs
+# Hungry Horace 3D build outputs
 
-`make ORIGINAL=/path/to/HungryHorace.tzx` in
-`games/hungry-horace/` writes here:
+Contents of this directory after building (see
+[../README.md](../README.md)):
 
 - `iso_renderer.bin` / `.sym` — generic engine + HH adapter
 - `original-patched.bin` — original code, rendering patches
@@ -13,5 +13,6 @@ Related generated files elsewhere: `../analysis/code.bin`,
 `../analysis/orig_harness` (audit harness binary),
 `../analysis/*.ppm` (audit screenshots), and
 `../src/backgrounds.bin` (compressed park backgrounds).
+
 `make clean` removes all of the above. Binary outputs are
 not committed to git (see root `.gitignore`).

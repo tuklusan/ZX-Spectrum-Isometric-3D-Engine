@@ -1,21 +1,37 @@
-# Isometric 3D Engine (ZX Spectrum)
+# ZX Spectrum isometric 3D engine source index
 
-Generic isometric renderer extracted from the faithful Hungry Horace
-48K port, for converting other 2D Spectrum games to isometric 3D
-without touching their logic.
+Source index for the generic Z80 isometric renderer. For how it
+works, see the [engine architecture](../doc/ARCHITECTURE.md); for
+the contract an adapter must meet, the
+[engine API](../doc/API.md); to convert a game, the
+[porting guide](../doc/PORTING.md) or the
+[AI-agent conversion workflow](../AGENTS.md).
 
-- `../AGENTS.md` — workflow for an AI agent converting a
-  user-supplied tape to isometric 3D with this engine.
-- `../doc/API.md` — engine contract: configuration, object
-  format, entry points, adapter callbacks, host obligations,
-  timing model.
-- `../doc/PORTING.md` — step-by-step guide to porting another
-  2D game.
-- `adapter_template.asm` — skeleton adapter.
-- `iso_*.asm` — engine core (decompress/cache, frame renderer,
-  coordinates, objects/sprites, pattern/screen).
-- `iso_intro.asm` + `vga_font.asm` — optional-include standard intro
-  screen helper (caller-positioned VGA 8x8 credit text, opt-in
-  include; hardcodes the `$4000` bitmap).
-- Reference adapter: `../games/hungry-horace/adapter/` (Hungry Horace,
-  classic modules).
+## Engine core
+
+- [`iso_decompress_cache.asm`](iso_decompress_cache.asm) — RLE
+  background decompressor, pre-shifted sprite cache builder.
+- [`iso_render_dynamic.asm`](iso_render_dynamic.asm) — frame
+  renderer: change detection, restore, neighbour marking,
+  depth-ordered redraw.
+- [`iso_coords.asm`](iso_coords.asm) — tile indexing, Spectrum
+  position-offset → char coords.
+- [`iso_objects_sprites.asm`](iso_objects_sprites.asm) — object
+  construction/sort/compare, rectangle restore, masked-OR sprite
+  draw.
+- [`iso_pattern_screen.asm`](iso_pattern_screen.asm) — pattern
+  blit (0/4px phase), screen/attribute address helpers.
+
+## Adapter template and intro screen
+
+- [`adapter_template.asm`](adapter_template.asm) — skeleton
+  adapter with every required callback.
+- [`iso_intro.asm`](iso_intro.asm) — optional-include standard
+  intro screen helper: caller-positioned VGA 8x8 credit text
+  (opt-in include; hardcodes the `$4000` bitmap).
+- [`vga_font.asm`](vga_font.asm) — VGA 8x8 font for the intro
+  helper (IBM public domain).
+
+Reference adapter: the
+[Hungry Horace adapter](../games/hungry-horace/adapter/)
+(classic modules).
