@@ -35,7 +35,8 @@ RESULTS = []
 
 # Documented 43/48 baselines, keyed by ROM SHA-256.  The two ROMs
 # give the same count with different diff sets (timing/RNG class);
-# see games/hungry-horace/README.md "Verification".
+# see games/hungry-horace/README.md "Timing and audit
+# (2026-12-12, pre-intro build)".
 BASELINES = {
     # Supplied original 48K ROM (the ROM AGENTS.md mandates).
     "d55daa439b673b0e3f5897f99ac37ecb45f974d1862b4dadb85dec34af99cb42": (
