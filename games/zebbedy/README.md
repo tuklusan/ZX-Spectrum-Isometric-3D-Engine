@@ -116,9 +116,10 @@ and `ROM=48.rom` in this directory. `make test` runs the
 paired audit.
 
 Requires `make`, `pasmo` and `python3` (Makefile `PASMO`, default
-`pasmo` on `PATH`) and, for the audit harness, `gcc` +
-libz80ex and a 48K ROM you supply (`ROM=/path/to/48.rom`).
-See `../../AGENTS.md` Prerequisites.
+`pasmo` on `PATH`) and, for verification, `gcc` +
+libz80ex (audit harness), the Fuse emulator
+(screenshots), and a 48K ROM you supply
+(`ROM=/path/to/48.rom`). See `../../AGENTS.md` Toolchain.
 
 The builder needs the exact original Zebbedy `.tap` (block
 names/sizes are asserted; `.tzx` is not accepted by this

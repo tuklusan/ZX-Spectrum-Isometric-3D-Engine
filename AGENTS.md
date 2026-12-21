@@ -8,24 +8,109 @@ this workflow. The reference implementation is
 `games/hungry-horace/`; read `doc/API.md`, `doc/PORTING.md` and
 `doc/ARCHITECTURE.md` before writing code.
 
-## Prerequisites (install before starting)
+## Toolchain (self-sufficient setup)
 
-- `make`, `python3` and `pasmo` (Z80 assembler) — required to
-  build. Debian/Ubuntu: `sudo apt install make python3 pasmo`. macOS:
-  `brew install python3`; build pasmo from source
-  (https://pasmo.speccy.org/) if no package is available.
-  Makefiles default to `pasmo` on `PATH`; override with
-  `make PASMO=/path/to/pasmo` if needed.
-- For acceptance: `gcc` and libz80ex (`sudo apt install gcc
-  libz80ex-dev` on Debian/Ubuntu; build from
-  https://github.com/lawrencewoodman/libz80ex elsewhere), plus a
-  48K Spectrum ROM image you are entitled to use (e.g. the ROM
-  from your own machine or an emulator distribution), supplied
-  via `ROM=/path/to/48.rom`. An emulator (e.g. Fuse) is useful
-  for final screenshot inspection but is not a substitute for
-  the headless paired audit.
-- If a prerequisite cannot be installed, say so plainly and stop
-  rather than delivering an unverified tape.
+Do not assume any tool below is installed. Install what is
+missing, verify each one, and only then start. If a tool cannot
+be installed in your environment, stop and tell the user
+plainly which one and why — do not silently skip the step
+that needed it, and do not deliver an unverified tape.
+Substitution (below) is tried first; stop only if no
+verified equivalent exists. You also need Git, web access
+(for credit checks) and screenshot inspection.
+
+Required to build:
+
+- `make` and `python3` — run the builders and tools.
+- `pasmo` — Z80 cross-assembler; all engine/adapter code is
+  assembled with it. Makefiles default to `pasmo` on `PATH`;
+  override with `make PASMO=/path/to/pasmo`.
+
+Required to verify (acceptance is not optional):
+
+- `gcc` + `libz80ex` — compile and run the paired audit
+  harness against the original (the audit harness, not
+  `make all`, links `-lz80ex`).
+- Fuse — ZX Spectrum emulator for screenshot inspection and
+  input testing of actual gameplay. Metrics alone never pass,
+  and Fuse is not a substitute for the headless paired audit.
+- A 48K Spectrum ROM image, supplied by the user and passed
+  as `ROM=/path/to/48.rom`. The original ROM is included in
+  the Fuse emulator distribution
+  (https://fuse-emulator.sourceforge.net/): the user must
+  download it from there, extract `48.rom` (16,384 bytes)
+  from the distribution, and upload that file to the AI
+  chat app they are using, alongside the game tape. This
+  repository does not include a ROM. If no ROM was supplied,
+  ask the user to download and upload it before starting —
+  do not fetch one yourself from an unofficial source, and
+  do not silently use a ROM bundled with your Fuse install
+  instead of the supplied file.
+
+Install routes:
+
+- Debian/Ubuntu: `sudo apt update && sudo apt install git make
+  python3 pasmo gcc libz80ex-dev fuse-emulator-gtk xvfb`
+  (the emulator package is `fuse-emulator-gtk`, binary
+  `fuse-gtk`, not `fuse`; on Ubuntu enable `universe` first
+  if needed: `sudo add-apt-repository universe`). Headless
+  environments run Fuse under Xvfb for screenshots. Other
+  Linux distributions: install the same tools with their
+  package manager or from the sources below.
+- macOS: install Xcode Command Line Tools
+  (`xcode-select --install`) and Homebrew
+  (https://brew.sh/) if absent, then
+  `brew install git python3`, `brew install --cask fredm-fuse`
+  (Fuse for macOS app); `make`/`gcc` come from the Command
+  Line Tools (`gcc`/`g++` are Clang, sufficient here).
+  Build `pasmo` and `libz80ex` from the sources credited
+  below following their build instructions, installing
+  libz80ex headers/library where the compiler finds them
+  (e.g. `/usr/local/include`, `/usr/local/lib`) so
+  `<z80ex/z80ex.h>` and `-lz80ex` resolve.
+
+Verify before starting: `make --version`, `python3 --version`,
+`pasmo` with no arguments prints its usage, a trivial C program
+including `<z80ex/z80ex.h>` compiles, links with `-lz80ex` and
+runs, the supplied ROM is 16,384 bytes, and Fuse started with
+that ROM explicitly selected (e.g. `fuse-gtk --rom48
+/path/to/48.rom` on Debian/Ubuntu; Select ROMs in the macOS
+app) reaches the Sinclair copyright screen. Record tool
+versions (`--version` where supported, else package version)
+in your delivery report.
+
+Substitution rule: if a named tool is unavailable on your
+platform, substitute only an equivalent that passes the same
+verification (assembler output byte-identical for the example
+builders, audit results unchanged, gameplay screenshot-
+inspected), and disclose the substitution at delivery. Never
+copy a tool's code or assets into this repository unless its
+licence permits it and the credit below is preserved.
+
+### Tool credits
+
+This workflow stands on other people's work; keep these
+credits intact and add any tool you introduce in the same form.
+
+- Pasmo, Z80 cross-assembler by Julián Albo — GPL version 3.
+  https://pasmo.speccy.org/
+- Fuse, the Free Unix Spectrum Emulator, by the Fuse team —
+  GPL version 2 or later; macOS port by Fredrick Meunier.
+  https://fuse-emulator.sourceforge.net/
+- libz80ex (Z80Ex), Z80 CPU emulation library by
+  Pigmaker57 (Boo-boo) — GPL version 2 or later.
+  https://sourceforge.net/projects/z80ex/
+- VGA 8x8 font glyphs: IBM public-domain fonts via
+  Marcel Sondaar / font8x8 (Daniel Hepper), as in
+  `tuklusan/font8x8` — public domain, attributed in
+  `engine/vga_font.asm`.
+- GNU Make and GCC (GNU Project, GPL), Python 3 (Python
+  Software Foundation License), Clang/LLVM, Git, Homebrew
+  and Xvfb — used as build/environment tools only; no code
+  from them is included here.
+- The original 48K Spectrum ROM is Sinclair's, supplied by
+  the user from the Fuse distribution; it is not included
+  in or redistributed by this repository.
 
 ## Non-negotiable principles
 
@@ -59,7 +144,7 @@ this workflow. The reference implementation is
   scene hooks, readable entity state, tile map or shadow
   screen, 16x16 sprites or a conversion, free memory for
   engine + background + cache, 32x24 cell world) and can be
-  verified with the prerequisites above. If it cannot — e.g.
+  verified with the toolchain above. If it cannot — e.g.
   pixel-precise scrolling, vector graphics, custom loader or
   copy protection, no identifiable state — stop and tell the
   user plainly that this game does not fit, rather than

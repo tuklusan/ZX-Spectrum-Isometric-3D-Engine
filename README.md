@@ -19,12 +19,17 @@ Zebbedy and UFO) — no game tapes are included; you supply your own.
 1. Start your favourite AI coding agent in a Linux or macOS
    environment — one with a filesystem, Git, web access for
    credit checks, screenshot inspection, and the ability to
-   clone this repository, install and run build tools (`make`,
-   `python3`, `pasmo`, `gcc` + libz80ex for verification), and
+   clone this repository, install and run the tools in
+   `AGENTS.md` (`make`, `python3`, `pasmo` to build;
+   `gcc` + libz80ex and the Fuse emulator to verify), and
    give you back a file.
-2. Drop in a 16K tape image containing a game, plus a 48K
-   Spectrum ROM image you are entitled to use (for
-   verification). Tile- or grid-based 2D games with a map and
+2. Drop in a 16K tape image containing a game, plus the 48K
+   Spectrum ROM image from the Fuse emulator distribution:
+   download it from https://fuse-emulator.sourceforge.net/,
+   extract `48.rom`, and upload that file to your AI chat
+   app alongside the tape
+   (needed for verification; this repository includes no
+   ROM). Tile- or grid-based 2D games with a map and
    well-defined sprites work best; standard-speed `.tap` and
    `.tzx` images are accepted for conversion. The three
    example builders in `games/` need their exact original

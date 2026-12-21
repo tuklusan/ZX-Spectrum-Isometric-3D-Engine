@@ -183,9 +183,12 @@ remains masked-OR billboarding.
 
 ## Building
 
-Requirements: `make`, `pasmo` and `python3`, and for the test harness
-`gcc` with libz80ex plus a 48K Spectrum ROM you supply
-(`ROM=/path/to/48.rom`). See `../../AGENTS.md` Prerequisites.
+Requirements: `make`, `pasmo` (Makefile `PASMO`, default
+`pasmo` on `PATH`) and `python3`, and for verification `gcc`
+with libz80ex (audit harness), the Fuse emulator
+(screenshots), and a 48K Spectrum ROM you
+supply (`ROM=/path/to/48.rom`). See `../../AGENTS.md`
+Toolchain.
 
 Build inputs not in this repo (distribution constraints):
 `analysis/code.bin`, `analysis/screen.scr` and generated
