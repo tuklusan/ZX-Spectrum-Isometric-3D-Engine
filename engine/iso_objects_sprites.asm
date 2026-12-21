@@ -34,10 +34,10 @@ AddObject:
         ADD A,ISO_ORIGIN_X
         SUB 8
         LD (IX+8),A             ; left
-        ; anchor sy = 28 + (x+y)*2 + (x+y)/2, top = sy-15
+        ; anchor sy = ISO_ORIGIN_Y+2 + (x+y)*2 + (x+y)/2, top = sy-15
         LD A,(IX+4)
         SLA A
-        ADD A,28
+        ADD A,ISO_ORIGIN_Y+2
         LD B,A
         LD A,(IX+4)
         SRL A

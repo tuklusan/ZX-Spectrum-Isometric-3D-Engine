@@ -14,7 +14,7 @@ import os, re, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ROM = '/home/hatch/workspace/tools-bin/roms/opense.rom'
+ROM = os.environ.get("ROM", "48.rom")
 RESULTS = []
 
 def pos(x, y):

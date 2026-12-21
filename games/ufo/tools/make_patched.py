@@ -40,10 +40,26 @@ def tzx_blocks(data):
             ln = struct.unpack("<H", data[i + 3:i + 5])[0]
             blocks.append(data[i + 6:i + 4 + ln])
             i += 5 + ln
-        elif bid == 0x30:
+        elif bid == 0x20:  # pause
+            i += 3
+        elif bid == 0x5A:  # glue block
+            i += 10
+        elif bid == 0x30:  # text description
             i += 2 + data[i + 1]
-        elif bid == 0x32:
+        elif bid in (0x32, 0x35):  # archive info / custom info
             i += 3 + struct.unpack("<H", data[i + 1:i + 3])[0]
+        elif bid == 0x33:  # hardware type
+            i += 2 + 3 * data[i + 1]
+        elif bid == 0x21:  # group start
+            i += 2 + data[i + 1]
+        elif bid in (0x22, 0x25, 0x27):  # group/loop end, return
+            i += 1
+        elif bid in (0x23, 0x24, 0x26, 0x2A, 0x2B):  # jump/loop/call/stop
+            i += 3
+        elif bid == 0x28:  # select block
+            i += 3 + struct.unpack("<H", data[i + 1:i + 3])[0]
+        elif bid == 0x31:  # message block
+            i += 3 + data[i + 2]
         else:
             raise AssertionError(f"unsupported TZX block {bid:#x}")
     return blocks

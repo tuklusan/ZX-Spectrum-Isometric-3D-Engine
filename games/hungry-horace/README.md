@@ -28,19 +28,18 @@ Only the rendering is redirected:
   with attributes converted to black/grey/white. Caught and game-over
   flashes use the Spectrum flash bit in black/grey.
 
-## Files
+## Generated outputs (not in this repo)
+
+Building (see below) from your supplied original tape writes:
 
 - `build/hungry-horace-isometric-48k.tap` — 48K tape image. BASIC loader
   loads the original loading screen, patched original code at `$5FB5`,
   renderer/background data at `$9B00`, then `RANDOMIZE USR 24576`.
 - `build/hungry-horace-isometric-48k.sna` — 48K snapshot starting at
   `$6000` for instant emulator loading.
-- `build/hungry-horace-isometric-48k.png` — screenshot.
-- Source package: renderer assembly, patch/build scripts, test harness,
-  Makefile and these notes. The build inputs include the extracted
-  original code block and loading screen from the supplied TZX, because
-  the faithful port necessarily contains the original game. Private
-  delivery only; do not redistribute the original game code.
+
+The built tape necessarily contains the original game; do not
+redistribute it or the extracted original data.
 
 ## Controls (original)
 
@@ -79,7 +78,7 @@ Only the rendering is redirected:
   `OR $B8` (black/grey flash). The title colour cycle itself is
   skipped by the intro hook above
 
-Changed bytes: 34 rendering patches, plus 12 intro bytes
+Changed bytes: 30 rendering bytes, plus 12 intro bytes
 (`CALL IsoTitle; JP $6086` at `$604C`, `CALL IsoTitleDelay;
 JP $60AA` at `$6086`).
 No park data, sprite data, AI, movement, scoring, sound or timing
@@ -93,7 +92,7 @@ constants are changed.
 - `$9B00-$AF20` isometric renderer code/data (free gap `$AF21-$AFFF`, 223 bytes)
 - `$B000-$C7FF` static isometric background bitmap
 - `$C800-$CAFF` static isometric background attributes
-- `$CB00-$CEFF` renderer tile-state copy of the current park
+- `$CB00-$CDFF` renderer tile-state copy of the current park
 - `$CE00/$CF00` previous/current dynamic object lists
 - `$CF80/$CFA0` converted lunch sprites
 - `$D000-$D7FF` pre-shifted original sprite cache
@@ -104,7 +103,7 @@ constants are changed.
 - `$FDD0-$FFFF` free (560 bytes, largest contiguous free block;
   ~1,135 bytes total including buffer slack)
 
-## Timing and audit (2026-12-12)
+## Timing and audit (2026-12-12, pre-intro build)
 
 Literal cycle-for-cycle identity is impossible once a different
 renderer draws a different picture, so the port preserves the original
@@ -159,8 +158,12 @@ OR over hedges. Bell placement verified: park 1 setup word $106A =
 char (10,19) in both original and port; its raised sprite against the
 8px hedge north of it makes it look further back than its footprint.
 
-Expanded visual/behavioural audit (`tools/audit_visual_behavior.py`,
-48 paired original-vs-port scenarios at equal loop counts): demo,
+The measurements in this section are from the 2026-12-12
+pre-intro build; the current intro/font build was re-audited at
+44/48 with the same known RNG/timing-class differences when the
+intro was replaced on 2026-12-20. Expanded visual/behavioural
+audit (`tools/audit_visual_behavior.py`, 2026-12-12 pre-intro
+build, 48 paired original-vs-port scenarios at equal loop counts): demo,
 play start, Q/Z/I/P and 4/3/1/8 controls, blocked direction, sound
 toggle, entry/bell/exit/flower in all four parks, gates in parks
 1/2/4, teleport invisibility, lunch drop and eat (+50), staggered
@@ -180,27 +183,37 @@ remains masked-OR billboarding.
 
 ## Building
 
-Requirements: `pasmo`, `python3`, and for the test harness `gcc` with
-`libz80ex-dev` plus a Spectrum ROM.
+Requirements: `make`, `pasmo` and `python3`, and for the test harness
+`gcc` with libz80ex plus a 48K Spectrum ROM you supply
+(`ROM=/path/to/48.rom`). See `../../AGENTS.md` Prerequisites.
 
 Build inputs not in this repo (distribution constraints):
-`analysis/code.bin` and `analysis/screen.scr` extracted from the
-original tape, and generated `src/backgrounds.bin`. A fresh clone
-therefore cannot rebuild the HH tape until those are supplied
-from an original tape the builder owns; the engine and adapter
-source are complete. New ports follow `../../AGENTS.md`.
+`analysis/code.bin`, `analysis/screen.scr` and generated
+`src/backgrounds.bin`. Supply your own original Hungry Horace
+tape and the builder extracts/generates them:
 
 ```sh
-make all    # TAP + SNA in build/
-make test   # headless scripted play run, writes analysis/iso-play.ppm
+cd games/hungry-horace
+make ORIGINAL=/path/to/HungryHorace.tzx   # TAP + SNA in build/
+make test ORIGINAL=/path/to/HungryHorace.tzx ROM=/path/to/48.rom
 ```
 
-`src/backgrounds.bin` holds the four pre-drawn greyscale isometric
-park backgrounds. Regenerate with `python3 tools/make_backgrounds.py`
-(it reads the original park maps, dithers the 8-pixel hedges, and
-updates the decompressor stream addresses in `src/iso_renderer.asm`),
-then rebuild. `python3 tools/audit.py` reruns the original-vs-port
-scenario audit.
+Defaults if the arguments are omitted: `ORIGINAL=HungryHorace.tzx`
+and `ROM=48.rom` in this directory. `make test` is a 900-loop
+smoke run, not the paired audit; the paired audits are
+`tools/audit.py` (scenario audit) and
+`tools/audit_visual_behavior.py` (48-scenario visual audit),
+both run as below with `ROM=` set.
+
+`tools/extract_original.py` reads a standard-speed `.tap`/`.tzx`,
+verifies block checksums, and extracts the loading screen
+(CODE 6912 at `$4000`) and game code (CODE 8267 at `$5FB5`);
+`tools/make_backgrounds.py` then generates the four pre-drawn
+greyscale isometric park backgrounds from the original park
+maps. Do not commit or redistribute the extracted original data
+or the built tape. `make analysis/orig_harness` then
+`ROM=/path/to/48.rom python3 tools/audit.py` reruns the original-vs-port scenario audit. New ports follow
+`../../AGENTS.md`.
 
 ## Known limitations
 
@@ -218,9 +231,9 @@ scenario audit.
 
 ## Generic isometric engine
 
-The renderer is split into a reusable engine (`engine/`, see
-`doc/API.md` and `doc/PORTING.md`) and the Hungry Horace
-adapter (`adapter/`, engine in `../../engine/`). Other 2D Spectrum games can reuse the engine
+The renderer is split into a reusable engine (`../../engine/`,
+see `../../doc/API.md` and `../../doc/PORTING.md`) and the
+Hungry Horace adapter (`adapter/`). Other 2D Spectrum games can reuse the engine
 by writing an adapter: configuration, object/tile/HUD callbacks,
 sprite-index mapping, and scene/frame/delay hooks.
 
@@ -230,13 +243,12 @@ domain), bit-reversed for the Spectrum. The SNA sets BORDCR to
 BORDER 7 like the TAP loader, so the ROM beeper border stays white
 instead of flashing black/white against the game sound writes.
 
-## Status (2026-12-20)
+## Status
 
-Hungry Horace 3D current build (intro-screen update
-2026-12-20); current TAP SHA-256
+Building from the original tape as above produces
+`hungry-horace-isometric-48k.tap` with SHA-256
 `8ebe2f754fe646a5cfedb8d2dc81cdddf85e4ebb65fb85eb3a0ff803661a8eaa`
-(VGA-font credit intro, BORDCR border fix). Delivery tape in
-Google Drive folder `muse.ai`; source/docs/tests in this repo
-on `main` only. Known limitations: isometric view smaller than
-2D, greyscale only, no true foreground occlusion. To convert
-another game, follow `AGENTS.md` at the repo root.
+(VGA-font credit intro, BORDCR border fix). The tape is not in
+this repo. Known limitations: isometric view smaller than 2D,
+greyscale only, no true foreground occlusion. To convert
+another game, follow `../../AGENTS.md`.

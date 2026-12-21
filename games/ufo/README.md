@@ -28,8 +28,8 @@ deposited aliens are shown along the bottom edge and score a
 bonus when the timer reaches zero. Each screen adds an alien, up
 to ten.
 
-The standard VGA-font intro (`engine/iso_intro.asm` +
-`engine/vga_font.asm`, opt-in; font source `tuklusan/font8x8`,
+The standard VGA-font intro (`../../engine/iso_intro.asm` +
+`../../engine/vga_font.asm`, opt-in; font source `tuklusan/font8x8`,
 IBM public-domain VGA glyphs) replaces the title banner on the
 real display, then re-enters the original title loop: its
 colour-cycling checkerboard banner draws into the shadow screen
@@ -79,8 +79,9 @@ mirroring the Hungry Horace shadow-screen method:
   paths and hashes.
 
 `tools/make_patched.py` regenerates the patched code from the
-user-supplied original tape (.tap or .tzx) and asserts every
-block name/size and patched byte. Original and delivery tapes
+user-supplied original tape (.tap or .tzx) and asserts the code
+block name/size and every patched byte (block checksums and
+the BASIC block are not asserted). Original and delivery tapes
 are never committed.
 
 ## Memory map
@@ -103,27 +104,33 @@ $E800-$E8DF sprite table built at setup from the original UDGs
 $E8E0-$FFFF free (5,920 bytes)
 ```
 
-Total free in the gaps above: 18,812 bytes.
+Total free in the three gaps above: 17,260 bytes.
 
 ## Build
 
 ```
+cd games/ufo
 make ORIGINAL=/path/to/UFO.tap
-make test ORIGINAL=/path/to/UFO.tap   # paired audit
+make test ORIGINAL=/path/to/UFO.tap ROM=/path/to/48.rom
 ```
 
-Requires `pasmo` (Makefile `PASMO`, default
-`~/workspace/tools-bin/pasmo`) and, for the audit harness,
-`gcc` + libz80ex and a 48K ROM (`ROM` env, default
-`~/workspace/tools-bin/roms/48.rom`).
+Defaults if the arguments are omitted: `ORIGINAL=UFO.tap` and
+`ROM=48.rom` in this directory. `make test` runs the paired
+audit.
 
-Delivery tape: `ufo-isometric-48k.tap`, 6,552 bytes,
-SHA-256 `9f989406ed2bf7d13a81c3a4ab81fad54f552e3b91fcdb656c3e0336d32b7a60`,
-MD5 `193635e183876629a458eea5fbb33be8`, in Google Drive folder
-`muse.ai` with `ufo-isometric-48k.png`. The good original
-tape extracted from the supplied zip is saved there as
-`UFO.tap` (2,182 bytes, SHA-256
+Requires `make`, `pasmo` and `python3` (Makefile `PASMO`, default
+`pasmo` on `PATH`) and, for the audit harness, `gcc` +
+libz80ex and a 48K ROM you supply (`ROM=/path/to/48.rom`).
+See `../../AGENTS.md` Prerequisites.
+
+The builder needs the exact original UFO tape (block
+layout asserted); it accepts `.tap` and standard-speed
+`.tzx`, but the paired audit (`make test`) parses TAP blocks,
+so audit with the `.tap` form (2,182 bytes, SHA-256
 `88226d21485d335d4cb3f5e0ed8f7bccf5699646b0c3a944796420780c236611`).
+Building produces `build/ufo-isometric-48k.tap`, 6,552 bytes,
+SHA-256 `9f989406ed2bf7d13a81c3a4ab81fad54f552e3b91fcdb656c3e0336d32b7a60`.
+The tape is not in this repo.
 
 ## Acceptance results (2026-12-20)
 

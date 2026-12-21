@@ -23,7 +23,7 @@ Controls are the original keys: **1** left, **2** right,
 next stage for ringing the bell at the top. The original has
 no title screen, attract mode or title music (it autostarts
 straight into the game), so the standard VGA-font intro
-(`engine/iso_intro.asm` + `engine/vga_font.asm`, opt-in; font
+(`../../engine/iso_intro.asm` + `../../engine/vga_font.asm`, opt-in; font
 source `tuklusan/font8x8`, IBM public-domain VGA glyphs) waits
 for a press-any-key, then the original setup runs.
 
@@ -72,7 +72,9 @@ rendering, mirroring the Hungry Horace shadow-screen method:
 
 `tools/make_patched.py` regenerates the modified BASIC and
 patched ZEBCODE from the user-supplied original tape and
-asserts every block name/size and scroll operand; the full
+asserts the BASIC block name/size and every scroll operand
+(GRAPHICS/ZEBCODE load addresses and block checksums are not
+asserted); the full
 patch list is written to `build/patches.txt` (30 patches).
 Original and delivery tapes are never committed.
 
@@ -85,18 +87,18 @@ $7D00-$7D9F original ZEBCODE (scroll operands -> shadow)
 $7F80-$7FFF original UDG-animation scratch (preserved, avoided)
 $8000-$97FF shadow bitmap        $9800-$9AFF shadow attributes
 $9B00-$B7A2 renderer (7,331 bytes: code, patterns, intro, font)
-$B7A3-$BFFF free (2,365 bytes)
+$B7A3-$BFFF free (2,141 bytes)
 $C000-$D7FF isometric background bitmap
 $D800-$DAFF background attributes
 $DB00-$DDFF tile-state area (engine layout)
 $DE00-$DE7F previous objects     $DF00-$DF7F current objects
 $E000-$E31F sprite cache (10 x 80)
 $E800-$E93F sprite table (built from original UDGs)
-$E940-$FF57 free (5,816 bytes, largest contiguous block)
+$E940-$FF57 free (5,656 bytes, largest contiguous block)
 $FF58-$FFFF original UDGs (GRAPHICS)
 ```
 
-Total free in the two gaps: 8,181 bytes. Entry points called
+Total free in the two gaps: 7,797 bytes. Entry points called
 from patched BASIC by USR: 39680 intro+setup, 39683 frame,
 39686 clear scene, 39689/39692 SCREEN$ below, 39695/39698
 SCREEN$ above, 39701/39704/39707/39710 ATTR reads.
@@ -104,19 +106,29 @@ SCREEN$ above, 39701/39704/39707/39710 ATTR reads.
 ## Build
 
 ```
+cd games/zebbedy
 make ORIGINAL=/path/to/Zebbedy.tap
-make test ORIGINAL=/path/to/Zebbedy.tap   # paired audit
+make test ORIGINAL=/path/to/Zebbedy.tap ROM=/path/to/48.rom
 ```
 
-Requires `pasmo` (Makefile `PASMO`, default
-`~/workspace/tools-bin/pasmo`) and, for the audit harness,
-`gcc` + libz80ex and a 48K ROM (`ROM` env, default
-`~/workspace/tools-bin/roms/48.rom`).
+Defaults if the arguments are omitted: `ORIGINAL=Zebbedy.tap`
+and `ROM=48.rom` in this directory. `make test` runs the
+paired audit.
 
-Delivery tape: `zebbedy-isometric-48k.tap`, 11,591 bytes,
-SHA-256 `5377aab624034309981adb60009ca741c2b9f59c3b8d341f3fb825f0fe7ed78f`,
-MD5 `0c9760fd1e5faaab39d440d087bef7ee`, in Google Drive
-folder `muse.ai` with `zebbedy-isometric-48k.png`.
+Requires `make`, `pasmo` and `python3` (Makefile `PASMO`, default
+`pasmo` on `PATH`) and, for the audit harness, `gcc` +
+libz80ex and a 48K ROM you supply (`ROM=/path/to/48.rom`).
+See `../../AGENTS.md` Prerequisites.
+
+The builder needs the exact original Zebbedy `.tap` (block
+names/sizes are asserted; `.tzx` is not accepted by this
+builder). Note the original tape loads its GRAPHICS/UDG block
+at 65368 (`$FF58`), so the supplied original itself needs a
+48K machine to load, even though the game is a 16K-era
+type-in. Building produces `build/zebbedy-isometric-48k.tap`,
+11,591 bytes, SHA-256
+`5377aab624034309981adb60009ca741c2b9f59c3b8d341f3fb825f0fe7ed78f`.
+The tape is not in this repo.
 
 ## Acceptance results (2026-12-20)
 
@@ -190,3 +202,9 @@ SHA-256 `8ebe2f754fe646a5cfedb8d2dc81cdddf85e4ebb65fb85eb3a0ff803661a8eaa`
   harness with the original 48K ROM. Fuse visual check was
   attempted but autoload/key injection failed in this
   environment.
+* Known visual defect (found during the UFO port, not yet
+  fixed here): the terrace pattern `TerracePat0` is missing
+  one phase-4 row (37 of 40 bytes), which shifts phase-4
+  terrace bottoms up a row and leaves stray checker pixels.
+  Gameplay logic is unaffected; the UFO adapter's copy of the
+  pattern is corrected.

@@ -1,10 +1,11 @@
 ; ============================================================================
-; Adapter template for the generic isometric engine (see API.md).
+; Adapter template for the generic isometric engine (see ../doc/API.md).
 ; Copy this file, set configuration, implement every callback, then
 ; include engine files in your main assembly in this order:
 ;   config, adapter hooks, iso_decompress_cache, adapter frame,
 ;   iso_render_dynamic, adapter state, iso_coords, adapter objects,
-;   iso_objects_sprites, adapter tiles, iso_pattern_screen, adapter data
+;   iso_objects_sprites, adapter tiles, iso_pattern_screen,
+;   iso_intro + vga_font (optional intro), adapter data
 ; ============================================================================
 
 ; --- Configuration (adjust addresses/counts to host game) -------------------
@@ -18,16 +19,18 @@
 ;ISO_OBJECT_SIZE   EQU 16
 ;ISO_SPRITE_CACHE  EQU $D000
 ;ISO_SPRITE_TABLE  EQU $0000    ; contiguous 32-byte 16x16 sprites
-;ISO_SPRITE_COUNT  EQU 0
+;ISO_SPRITE_COUNT  EQU 1        ; must be >= 1 (DJNZ cache loop)
 ;ISO_SCREEN_BMP    EQU $4000
 ;ISO_SCREEN_ATTR   EQU $5800
 ;ISO_ORIGIN_X      EQU 124
 ;ISO_ORIGIN_Y      EQU 26
 
 ; --- Required adapter callbacks ---------------------------------------------
-; BuildObjects: fill OBJ_CUR slots from host state via AddObject.
-;   Set AddSlot/AddType/AddX/AddY/AddSprite/AddAttr per object,
-;   set ObjCurCount. Invisible objects: skip or visible=0.
+; BuildObjects: fill fixed OBJ_CUR slots from host state via
+;   AddObject (slot identity must be stable frame to frame).
+;   Clear OBJ_CUR (or set visible=0) for unused slots first;
+;   set AddSlot/AddType/AddX/AddY/AddSprite/AddAttr per object
+;   and ObjCurCount.
 ;BuildObjects:
 ;        RET
 
@@ -36,10 +39,12 @@
 ;UpdateTiles:
 ;        RET
 
-; StateChecksum: HL = cheap hash of all visible host state.
-;   Unchanged checksum skips frame render entirely.
+; StateChecksum: compute a cheap hash of all visible host
+;   state and store it in (StateSum). Unchanged checksum (and
+;   ForceDynamic=0) skips the frame render entirely.
 ;StateChecksum:
 ;        LD HL,0
+;        LD (StateSum),HL
 ;        RET
 
 ; UpdateHud: copy HUD from shadow screen to real screen if changed.
@@ -54,9 +59,39 @@
 ;AdapterSpriteIndex:
 ;        RET
 
+; --- Required adapter state variables ---------------------------------------
+; The engine references these; define them in adapter data:
+;AddSlot/AddType/AddX/AddY/AddAttr: DB 0   ; AddObject inputs
+;AddSprite:      DW 0
+;ObjCurCount:    DB 0
+;ObjPrevCount:   DB 0
+;ForceDynamic:   DB 0        ; 1 = render despite unchanged checksum
+;HudForce:       DB 1
+;StateSum:       DW 0
+;PrevStateSum:   DW $FFFF
+;IsoCostUnits:   DW 0        ; renderer cost for delay hook
+;SpriteCacheBuilt: DB 0
+;CacheSrc:       DW 0
+;CacheDst:       DW 0
+;DestBase:       DW $4000    ; pattern/screen destination bitmap
+;DestAttr:       DW $5800    ; pattern/screen destination attributes
+;PatPtr:         DW 0
+;PatLeft/PatTop/PatRows/PatMode/PatRow: DB 0
+;PatDest:        DW 0
+;SprByte0/SprByte1: DB 0     ; sprite cache row bytes (plus any
+;SprSrcPtr:      DW 0        ; sprite source pointer scratch
+;                            ; SprByte*/SprMask* your cache uses)
+;RectRow:        DB 0
+;AnyChanged:     DB 0
+;BestDepth:      DB 0
+;BestObj:        DW 0
+;TmpPtr:         DW 0
+;SortPasses:     DB 0        ; SortObjects scratch, if used
+
 ; --- Required adapter hooks ---------------------------------------------------
-; SceneDrawHook: select RLE background stream in HL, CALL
-;   EngineDecompress, copy BG_BMP/BG_ATTR to screen, clear OBJ_PREV,
+; SceneDrawHook: build the static background buffer (RLE stream
+;   in HL + EngineDecompress for the $B000/$C800/$CB00 layout,
+;   or runtime-built), copy BG_BMP/BG_ATTR to screen, clear OBJ_PREV,
 ;   ObjPrevCount=ObjCurCount=0, ForceDynamic=1, HudForce=1.
 ; FrameHook: CALL RenderDynamic, then jump to host delay/sound code.
 ; DelayHook: BC = host delay count; subtract (IsoCostUnits);

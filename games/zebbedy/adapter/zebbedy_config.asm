@@ -27,14 +27,14 @@
 ;               it writes empty RAM and is preserved as-is)
 ;   $8000-$97FF shadow bitmap, $9800-$9AFF shadow attributes
 ;   $9B00-$B7A2 this renderer (7,331 bytes: code, patterns, intro, font)
-;   $B7A3-$BFFF free gap (2,365 bytes)
+;   $B7A3-$BFFF free gap (2,141 bytes)
 ;   $C000-$D7FF isometric background bitmap
 ;   $D800-$DAFF isometric background attributes
 ;   $DB00-$DDFF tile-state area (engine layout; hole masks in data)
 ;   $DE00-$DE7F previous object list, $DF00-$DF7F current (8 slots)
 ;   $E000-$E31F pre-shifted sprite cache (10 sprites x 80)
 ;   $E800-$E93F sprite table built at setup from the original UDGs
-;   $E940-$FF57 free (5,816 bytes, largest block), $FF58-$FFFF UDGs
+;   $E940-$FF57 free (5,656 bytes, largest block), $FF58-$FFFF UDGs
 ; Entry points (called from the patched BASIC by USR):
 ;   39680 intro+setup, 39683 frame, 39686 clear-scene (CLS),
 ;   39689/39692 SCREEN$ below x/x+1, 39695/39698 SCREEN$ above x/x+1,
@@ -62,4 +62,4 @@ ISO_SPRITE_COUNT  EQU 10
 ISO_SCREEN_BMP    EQU $4000
 ISO_SCREEN_ATTR   EQU $5800
 ISO_ORIGIN_X      EQU 124
-ISO_ORIGIN_Y      EQU 28
+ISO_ORIGIN_Y      EQU 26

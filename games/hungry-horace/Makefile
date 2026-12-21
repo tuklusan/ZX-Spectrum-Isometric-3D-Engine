@@ -1,7 +1,16 @@
 PASMO ?= pasmo
-ROM ?= /usr/share/spectrum-roms/opense.rom
+ROM ?= 48.rom
+ORIGINAL ?= HungryHorace.tzx
 
 all: build/hungry-horace-isometric-48k.tap build/hungry-horace-isometric-48k.sna
+
+# Build inputs extracted/generated from the user-supplied original
+# tape; never committed (see README "Building").
+analysis/code.bin analysis/screen.scr: tools/extract_original.py $(ORIGINAL) FORCE
+	python3 tools/extract_original.py $(ORIGINAL)
+
+src/backgrounds.bin: analysis/code.bin tools/make_backgrounds.py
+	python3 tools/make_backgrounds.py
 
 build/iso_renderer.bin build/iso_renderer.sym: src/iso_renderer.asm src/backgrounds.bin $(wildcard ../../engine/*.asm adapter/*.asm)
 	mkdir -p build
@@ -22,3 +31,8 @@ test: all analysis/orig_harness
 clean:
 	rm -f build/iso_renderer.bin build/iso_renderer.sym build/original-patched.bin
 	rm -f build/hungry-horace-isometric-48k.tap build/hungry-horace-isometric-48k.sna
+	rm -f analysis/code.bin analysis/screen.scr analysis/orig_harness
+	rm -f src/backgrounds.bin
+
+FORCE:
+.PHONY: all test clean FORCE

@@ -54,9 +54,9 @@ OBJ_CUR     EQU $DF00
 SHADOW_BMP  EQU $8000
 SHADOW_ATTR EQU $9800
 
-; Generic engine configuration (see doc/API.md).  Objects are fed at
-; (col+2,row+2) so the playfield sits below the HUD row; the engine
-; projection origin is otherwise the standard 124/28.
+; Generic engine configuration (see ../../doc/API.md).  Objects are
+; fed at (col+2,row+2) so the playfield sits below the HUD row;
+; projection origin is the standard 124/26 (objects offset +2).
 ISO_MAX_OBJECTS   EQU 12
 ISO_OBJECT_SIZE   EQU 16
 ISO_SPRITE_CACHE  EQU $E000
@@ -65,4 +65,4 @@ ISO_SPRITE_COUNT  EQU 7
 ISO_SCREEN_BMP    EQU $4000
 ISO_SCREEN_ATTR   EQU $5800
 ISO_ORIGIN_X      EQU 124
-ISO_ORIGIN_Y      EQU 28
+ISO_ORIGIN_Y      EQU 26

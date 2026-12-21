@@ -1,4 +1,5 @@
-; EngineDecompress: HL = RLE stream -> BG_BMP..TILE_STATE
+; EngineDecompress: HL = RLE stream -> BG_BMP..$CB00 (6912 bytes;
+; requires BG_BMP=$B000, BG_ATTR=$C800, TILE_STATE=$CB00 layout)
 ; RLE: control 0..127 literal run (n+1); 128..255 repeat next byte (n-125)
 EngineDecompress:
         LD DE,BG_BMP

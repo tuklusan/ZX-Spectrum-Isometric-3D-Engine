@@ -1,12 +1,31 @@
 # AGENTS.md — Convert a ZX Spectrum tape to isometric 3D
 
 You are an AI coding agent. The user has cloned/unzipped this repo
-and provided an original ZX Spectrum game tape (`.tap`/`.tzx`/`.z80`
-or similar). Your task: produce a faithful isometric 3D version for
+and provided an original ZX Spectrum game tape (standard-speed
+`.tap` or `.tzx`). Your task: produce a faithful isometric 3D version for
 the 48K Spectrum using the generic engine in `engine/`, following
 this workflow. The reference implementation is
 `games/hungry-horace/`; read `doc/API.md`, `doc/PORTING.md` and
 `doc/ARCHITECTURE.md` before writing code.
+
+## Prerequisites (install before starting)
+
+- `make`, `python3` and `pasmo` (Z80 assembler) — required to
+  build. Debian/Ubuntu: `sudo apt install make python3 pasmo`. macOS:
+  `brew install python3`; build pasmo from source
+  (https://pasmo.speccy.org/) if no package is available.
+  Makefiles default to `pasmo` on `PATH`; override with
+  `make PASMO=/path/to/pasmo` if needed.
+- For acceptance: `gcc` and libz80ex (`sudo apt install gcc
+  libz80ex-dev` on Debian/Ubuntu; build from
+  https://github.com/lawrencewoodman/libz80ex elsewhere), plus a
+  48K Spectrum ROM image you are entitled to use (e.g. the ROM
+  from your own machine or an emulator distribution), supplied
+  via `ROM=/path/to/48.rom`. An emulator (e.g. Fuse) is useful
+  for final screenshot inspection but is not a substitute for
+  the headless paired audit.
+- If a prerequisite cannot be installed, say so plainly and stop
+  rather than delivering an unverified tape.
 
 ## Non-negotiable principles
 
@@ -35,6 +54,16 @@ this workflow. The reference implementation is
 ## Workflow
 
 ### 1. Analyse the original
+- **Suitability gate:** before writing code, confirm the game
+  can meet the host obligations in `doc/API.md` (per-frame and
+  scene hooks, readable entity state, tile map or shadow
+  screen, 16x16 sprites or a conversion, free memory for
+  engine + background + cache, 32x24 cell world) and can be
+  verified with the prerequisites above. If it cannot — e.g.
+  pixel-precise scrolling, vector graphics, custom loader or
+  copy protection, no identifiable state — stop and tell the
+  user plainly that this game does not fit, rather than
+  delivering a compromised tape.
 - Extract tape blocks: BASIC loader, loading screen, code block(s),
   load addresses, entry point, machine type (16K originals fit a
   48K with room for renderer + shadow screen + backgrounds).
@@ -56,7 +85,7 @@ system variables/BASIC/stack, original code/data at its original
 addresses, a shadow screen (bitmap+attributes, e.g.
 `$8000/$9800`), renderer code, static background (6912),
 tile-state copy (768), object lists, sprite cache (80/sprite),
-compressed backgrounds, intro text+font (768). Confirm nothing
+compressed backgrounds, intro font (768) plus text. Confirm nothing
 overlaps original data — a renderer placed inside game data is
 the classic "game starts and immediately dies" bug. Report free
 memory: largest contiguous block and total.
@@ -65,7 +94,7 @@ memory: largest contiguous block and total.
 - Patch gameplay screen writes `$4000/$5800` → shadow screen, so
   original collision/scoring code that reads screen attributes
   sees exactly the 2D screen it expects. Keep a written list of
-  every patched byte and why; the list should be small (HH: 34 rendering patches + intro).
+  every patched byte and why; the list should be small (HH: 30 rendering bytes + 12 intro bytes).
 - Hook call sites, not logic: scene draw → adapter scene hook;
   per-frame delay/sound call → frame hook (`RenderDynamic`, then
   original code); delay loop → delay hook (subtract
@@ -137,9 +166,10 @@ attribution comment. Text, adjusted per game:
   never invent credits.
 
 ### 7. Timing
-Charge renderer cost against the host delay loop (`IsoCostUnits`:
-unchanged ≈80, HUD ≈150, changed-object frame ≈1200 — calibrate
-per host). Measure loop-period median/mean/p95, original vs port,
+Charge renderer cost against the host delay loop. The engine
+adds to `IsoCostUnits`: unchanged frame +80, changed-object
+frame +1200; any HUD charge is adapter-defined (Hungry Horace
+adds 150) — calibrate per host. Measure loop-period median/mean/p95, original vs port,
 at equal main-loop counts. Target median within ~1%; disclose
 mean spikes (multi-sprite frames, scene transitions). If frame
 rate is not human-playable, optimise before delivering: checksum
@@ -195,7 +225,13 @@ alternate-frame rendering — in that order, re-measuring each time.
    controls responsive, no unexplained spins/deaths — every
    hazard that can kill the player must be visible.
 5. **HH protection:** if `engine/` changed, HH rebuilt + audit
-   re-run, hash/audit reported.
+   re-run, hash/audit reported. From a fresh clone HH first
+   needs its original tape supplied:
+   `make -C games/hungry-horace ORIGINAL=/path/to/HungryHorace.tzx`
+   extracts `analysis/code.bin`/`analysis/screen.scr` and
+   generates `src/backgrounds.bin` from that tape. If no HH
+   original tape is available, state that HH protection could
+   not be verified — never silently skip it.
 
 ## Delivery
 - New directory `games/<game>/` mirroring `games/hungry-horace/`:
@@ -203,8 +239,15 @@ alternate-frame rendering — in that order, re-measuring each time.
   delivered as files, not committed), `README.md` documenting
   analysis, patches, memory map, controls, timing/audit results,
   known limitations, credits and font attribution.
-- Update root `README.md` layout/status and docs if the engine
-  contract changed. Work on `main` only; no redundant branches.
+- Work in the user's own copy/fork of this repository. Update
+  its `GITHUB.md` contents/hash list, the root `README.md`
+  example-builder list if it changed, and docs if the engine
+  contract changed. Work on `main` only in that copy; no
+  redundant branches; do not push to the upstream repository
+  unless the user asks and has write access.
+- Deliver the converted tape to the user as a file (with the
+  report below), not via git and not only as a path inside the
+  working copy.
 - Report: tape size + SHA-256, audit result, frame rate vs
   original, free memory, known limitations/caveats, and anything
   not verified (e.g. audio not audibly checked headlessly).

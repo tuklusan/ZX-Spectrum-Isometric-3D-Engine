@@ -14,7 +14,7 @@ screen (bitmap + attributes).  The port real display attributes
 must be only $38 (greyscale) with a white border.
 
 Usage: audit.py ORIGINAL.tap PORT.tap
-Env: ROM (default ~/workspace/tools-bin/roms/48.rom), SHOTDIR
+Env: ROM (default 48.rom; supply your own 48K ROM), SHOTDIR
      (directory for port screenshots; default build/audit-shots)
 """
 import os
@@ -24,7 +24,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.dirname(HERE)
-ROM = os.environ.get("ROM", os.path.expanduser("~/workspace/tools-bin/roms/48.rom"))
+ROM = os.environ.get("ROM", "48.rom")
 SHOTDIR = os.environ.get("SHOTDIR", os.path.join(GAME, "build", "audit-shots"))
 HARNESS = "/tmp/ufo-harness"
 

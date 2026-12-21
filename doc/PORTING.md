@@ -3,11 +3,11 @@
 For the full agent workflow (principles, traps, acceptance,
 delivery), see `../AGENTS.md`. The rendering is the easy part. The work is reverse-engineering where
 the host game keeps its state. Hungry Horace took: disassembly,
-variable identification, renderer + intro hooks, 34 rendering patches.
+variable identification, renderer + intro hooks, 30 rendering bytes + 12 intro bytes.
 
 ## 1. Reverse-engineer the host
 
-- Extract code block, load address, entry point from the tape/snapshot.
+- Extract code block, load address, entry point from the tape.
 - Disassemble; find the main loop and its call order.
 - Identify: entity position/direction/animation variables, tile map or
   screen-as-collision-map, sprite tables and formats, scene/level
@@ -19,16 +19,18 @@ variable identification, renderer + intro hooks, 34 rendering patches.
 
 Patch gameplay screen writes from `$4000/$5800` to a shadow screen
 (e.g. `$8000/$9800`) so original logic — including collision/scoring
-that reads screen attributes — runs unchanged. Keep title/HUD flashes
-on the real screen if they are presentation-only, converting colours
-as needed. Watch for routines that take position offsets rather than
+that reads screen attributes — runs unchanged. Presentation on
+the real screen is greyscale: standard credit intro instead of
+any flashing banner, black/grey HUD (see `../AGENTS.md`).
+Watch for routines that take position offsets rather than
 bitmap addresses (Hungry Horace attribute-address hook).
 
 ## 3. Hooks
 
 Patch call sites, not logic:
 
-- Scene draw → adapter scene hook (decompress isometric background).
+- Scene draw → adapter scene hook (build/decompress the static
+  isometric background buffer).
 - Per-frame delay/sound call → adapter frame hook (`RenderDynamic`,
   then original code).
 - Delay loop → delay hook (subtract `IsoCostUnits`).
@@ -37,17 +39,20 @@ Patch call sites, not logic:
 
 ## 4. Adapter
 
-Copy `adapter_template.asm`; implement `BuildObjects`, `UpdateTiles`,
+Copy `../engine/adapter_template.asm`; implement `BuildObjects`, `UpdateTiles`,
 `StateChecksum`, `UpdateHud`, `AdapterExtraSprites`,
 `AdapterSpriteIndex`. Read host variables; never write them except
 where the original code itself would.
 
 ## 5. Backgrounds
 
-Pre-render each scene's isometric background offline from the host
-tile map (reference: `tools/make_backgrounds.py`), RLE-compress, and
-embed. Drawing a full isometric scene on a 3.5MHz Z80 takes tens of
-frames; decompression is a fraction of that.
+Either pre-render each scene's isometric background offline from
+the host tile map (reference:
+`../games/hungry-horace/tools/make_backgrounds.py`), RLE-compress
+and embed — drawing a full isometric scene on a 3.5MHz Z80
+takes tens of frames, decompression a fraction of that — or
+build the background buffer at runtime from the shadow screen,
+as the Zebbedy/UFO adapters do for generated/scrolling scenes.
 
 ## 6. Intro screen
 
@@ -73,14 +78,3 @@ Measure loop-period median/mean/p95 original vs port. Calibrate
 `IsoCostUnits` values (unchanged/HUD/changed) so median period
 matches. Accept mean spikes on multi-sprite movement frames and
 scene transitions; disclose them.
-
-## Status (2026-12-20)
-
-Hungry Horace 3D current build (intro-screen update
-2026-12-20); current TAP SHA-256
-`8ebe2f754fe646a5cfedb8d2dc81cdddf85e4ebb65fb85eb3a0ff803661a8eaa`
-(VGA-font credit intro, BORDCR border fix). Delivery tape in
-Google Drive folder `muse.ai`; source/docs/tests in this repo
-on `main` only. Known limitations: isometric view smaller than
-2D, greyscale only, no true foreground occlusion. To convert
-another game, follow `AGENTS.md` at the repo root.

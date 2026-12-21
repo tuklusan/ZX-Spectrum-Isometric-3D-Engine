@@ -3,7 +3,7 @@
 ;
 ; The original 1982 code runs unmodified in logic: it is patched only so
 ; that its 2D screen writes go to a shadow screen at $8000/$9800 instead
-; of the real display, and four call sites are hooked:
+; of the real display, and six call sites are hooked:
 ;   $6146 park draw   -> IsoParkDraw (build isometric background)
 ;   $624A delay/sound -> IsoFrame    (render dynamic objects, then delay)
 ;   $69CC delay loop  -> IsoDelay    (subtract renderer time from delay)
@@ -48,7 +48,7 @@ V_BELL_POS  EQU $7CC4
 V_BELL_ANIM EQU $7CC6
 
 
-; Generic engine configuration (see engine/API.md)
+; Generic engine configuration (see ../../doc/API.md)
 ISO_MAX_OBJECTS   EQU 7
 ISO_OBJECT_SIZE   EQU 16
 ISO_SPRITE_CACHE  EQU $D000

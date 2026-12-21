@@ -4,8 +4,8 @@
 ;
 ; Draws centred credit text in the VGA 8x8 font (vga_font.asm, include
 ; it anywhere in your assembly).  Greyscale: caller clears the real
-; screen and sets attributes (e.g. $38 black on white/grey) first, or
-; define ISO_INTRO_ATTR to have IsoIntroDraw fill all attributes.
+; screen and sets attributes (e.g. $38 black on white/grey) first;
+; IsoIntroDraw itself writes bitmap only.
 ;
 ;   LD HL,IntroText
 ;   CALL IsoIntroDraw

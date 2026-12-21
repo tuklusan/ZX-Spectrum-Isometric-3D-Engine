@@ -39,7 +39,8 @@ game's delay/wait loop (see Delay compensation).
 | `vga_font.asm` | VGA 8x8 font for the intro helper (IBM public domain) |
 
 Docs: `../AGENTS.md` (agent conversion workflow), `API.md` (this
-document), `PORTING.md`, `ARCHITECTURE.md`.
+document), `PORTING.md`, `ARCHITECTURE.md` (all paths in this
+document are relative to `doc/` unless stated).
 
 The Hungry Horace adapter lives in `games/hungry-horace/adapter/` and is the reference
 implementation (classic modules). Shared-engine changes must not break Hungry Horace:
@@ -65,10 +66,12 @@ OBJ_PREV          EQU $CE00    ; previous object list
 OBJ_CUR           EQU $CF00    ; current object list
 ```
 
-Memory needed: engine code/data, 6912 background, 768 tile state,
-`ISO_MAX_OBJECTS*16*2` object lists, `sprites*80` cache, plus
-compressed backgrounds. On a 48K Spectrum with a 16K original game
-this fits comfortably above the original code.
+Memory needed: shadow screen (6912), renderer code/data,
+6912 background, 768 tile state, `ISO_MAX_OBJECTS*16*2` object
+lists, sprite table (32/sprite) and `sprites*80` cache, plus
+compressed backgrounds and intro font (768) + text. On a 48K
+Spectrum with a 16K original game this fits comfortably above
+the original code.
 
 ## Projection
 
@@ -82,8 +85,9 @@ sy = ISO_ORIGIN_Y + (x + y) * 2 + (x + y) / 2
 East (+x) is screen down-right; south (+y) is screen down-left.
 A 16×16 sprite anchored at cell `(x,y)` is drawn with
 `left = sx - 8`, `top = sy + 2 - 15` (see `AddObject`).
-Sprite left phase is therefore always 0 or 4 pixels, which is why
-the cache stores exactly two phases per sprite.
+Sprite left phase is 0 or 4 pixels provided `ISO_ORIGIN_X` is
+a multiple of 4, which is why the cache stores exactly two
+phases per sprite. `ISO_MAX_OBJECTS` must be 1-15.
 
 ## Object list format (16 bytes/slot)
 
@@ -105,51 +109,88 @@ the cache stores exactly two phases per sprite.
 | +14 | attribute height (computed) |
 | +15 | changed/marked flag (engine) |
 
-Adapter fills slots via `AddObject` using `AddSlot/AddType/AddX/AddY/
-AddSprite/AddAttr`, in any order; engine sorts by depth.
+Adapter fills fixed slots via `AddObject` using
+`AddSlot/AddType/AddX/AddY/AddSprite/AddAttr`. Slot identity must
+be stable frame to frame and unused slots must be cleared
+(visible=0) before filling; `RenderDynamic` does not sort the
+list — it selects changed/overlapping objects by depth when
+redrawing. (`SortObjects` exists for adapters that need a
+depth-sorted list, but the frame renderer does not call it.)
+Limits: `ISO_OBJECT_SIZE` must be 16 (strides are hardcoded),
+`ISO_MAX_OBJECTS` 1-15 (slot offset is 8-bit slot*16),
+`ISO_SPRITE_COUNT` at least 1.
 
 ## Engine entry points
 
-- `EngineDecompress` — HL = RLE stream → `BG_BMP..TILE_STATE`.
+- `EngineDecompress` — HL = RLE stream → 6912 bytes at
+  `BG_BMP`, ending at `$CB00`; requires the
+  `BG_BMP=$B000`/`BG_ATTR=$C800`/`TILE_STATE=$CB00` contiguous
+  layout (other layouts need their own decompressor, as the
+  runtime-background ports use).
   RLE: control 0..127 = literal run of n+1 bytes; 128..255 = repeat
   next byte n-125 times. Backgrounds are pre-rendered offline
-  (see `tools/make_backgrounds.py` in the Hungry Horace tree).
+  (see `../games/hungry-horace/tools/make_backgrounds.py`).
 - `BuildSpriteCache` — builds pre-shifted cache from
   `ISO_SPRITE_TABLE`/`ISO_SPRITE_COUNT`, then calls adapter callback
   `AdapterExtraSprites`. Idempotent (built flag).
 - `CacheOneSprite` — cache one 32-byte cell-major 16×16 sprite from
   `(CacheSrc)` to `(CacheDst)`, advancing `CacheDst` by 80.
-- `RenderDynamic` — one frame: adapter callbacks build objects and
-  report tile changes; engine diffs, restores, redraws. Sets
-  `IsoCostUnits` for delay compensation.
-- `IsoIntroDraw` (optional, `iso_intro.asm`) — HL = text table
-  (`DB row,col,"TEXT",0` records, `$FF` terminated); draws centred
-  credit text in the VGA 8x8 font. Caller clears screen/attributes
-  first. See `AGENTS.md` for the standard intro text.
+- `RenderDynamic` — one frame: calls `UpdateHud`, then
+  `StateChecksum`; if `(StateSum)` is unchanged and
+  `ForceDynamic=0`, skips object rendering. Otherwise adapter
+  callbacks build objects and report
+  tile changes, the engine diffs visible/x/y/sprite-pointer
+  per fixed slot, restores changed previous rectangles from
+  the background, and redraws changed plus overlapping
+  neighbour objects in depth order. Sets `IsoCostUnits` for
+  delay compensation.
+- `IsoIntroDraw` (optional include, `iso_intro.asm` +
+  `vga_font.asm`) — HL = text table (`DB row,col,"TEXT",0`
+  records, `$FF` terminated); draws the supplied text records
+  in the VGA 8x8 font. Caller clears screen/attributes first
+  and supplies centred row/col values; the helper does not
+  centre text itself. See `../AGENTS.md` for the standard
+  intro text.
 - `AddObject`, `SortObjects`, `ObjectsChanged`, `RestoreRect`,
   `DrawSprite`, `PatternBlit`, `ScreenAddr`, `SetAttrPix`,
   `TileIndex`, `PosToChar`, `DownLineHL` — see source headers.
 
 ## Adapter callbacks (adapter must provide)
 
-- `BuildObjects` — fill object slots from host game state.
+- `BuildObjects` — clear unused slots, then fill fixed object
+  slots from host game state (stable slot identity).
 - `UpdateTiles` — detect tile changes (eaten items, dropped items),
   redraw affected background cells, set `ForceDynamic` if needed.
-- `StateChecksum` — cheap hash of visible state; unchanged checksum
+- `StateChecksum` — cheap hash of visible state, stored in
+  `(StateSum)`; unchanged checksum (with `ForceDynamic=0`)
   skips the whole frame render (major timing saving).
 - `UpdateHud` — copy/transform HUD from shadow screen if changed.
 - `AdapterExtraSprites` — cache sprites not in the main table
   (or plain `RET`).
 - `AdapterSpriteIndex` — HL = sprite source pointer → HL = cache
   index. Must preserve IX/IY if it uses them (engine saves them).
-- Scene/level draw hook — select background stream, call
-  `EngineDecompress`, copy background to screen, reset object state,
-  set `ForceDynamic=1`.
+- Scene/level draw hook — build the static background buffer
+  (pre-rendered RLE via `EngineDecompress` for the contiguous
+  Hungry Horace layout, or built at runtime as Zebbedy/UFO
+  do), copy background to screen, reset object state, set
+  `ForceDynamic=1`.
 - Frame hook — call `RenderDynamic` once per host main-loop
   iteration, then run the host's original delay/sound code.
 - Delay hook — subtract `IsoCostUnits` from the host delay count;
   return immediately if nothing remains (never call a decrement-first
   delay loop with BC=0).
+
+## Required adapter state variables
+
+The engine references adapter-defined variables; define all of
+these in adapter data (see `../engine/adapter_template.asm` for
+the full list with sizes): `AddSlot/AddType/AddX/AddY/AddAttr/
+AddSprite` (AddObject inputs), `ObjCurCount/ObjPrevCount`,
+`ForceDynamic`, `HudForce`, `StateSum/PrevStateSum`,
+`IsoCostUnits`, `SpriteCacheBuilt`, `CacheSrc/CacheDst`,
+`DestBase/DestAttr`, `PatPtr/PatLeft/PatTop/PatRows/PatMode/
+PatRow/PatDest`, `SprByte0/SprByte1`, `RectRow`, `AnyChanged`,
+`BestDepth/BestObj`, `TmpPtr`, `SortPasses`.
 
 ## Host game obligations
 
@@ -164,13 +205,15 @@ AddSprite/AddAttr`, in any order; engine sorts by depth.
 
 Typical integration patches only screen-write destinations (to a
 shadow screen) and a handful of call sites. Hungry Horace needed
-34 rendering patches plus intro hook.
+30 rendering bytes plus 12 intro bytes.
 
 ## Timing model
 
-`RenderDynamic` records `IsoCostUnits` in host delay-loop units:
-unchanged frame ≈ 80, HUD copy ≈ 150, changed-object frame ≈ 1200
-(calibrate per host). The delay hook subtracts this from the
+`RenderDynamic` adds to `IsoCostUnits` in host delay-loop
+units: unchanged frame +80, changed-object frame +1200. Any
+HUD charge is adapter-defined (Hungry Horace adds 150), so
+totals can be 230/1350. Calibrate per host. The delay hook
+subtracts the total from the
 original delay count, preserving original loop period as closely as
 practical. Literal cycle identity is impossible with a different
 renderer; median loop period within ~1% is achievable.
@@ -181,16 +224,7 @@ renderer; median loop period within ~1% is achievable.
   occlusion (tried; timing cost rejected it).
 - 32×24 cell world, 16×16 sprites, 0/4px phases — other geometries
   need projection/cache changes.
-- Static backgrounds are pre-rendered offline per scene.
+- Static background buffers are pre-rendered offline per
+  scene or built at runtime; `EngineDecompress` only covers
+  the contiguous `$B000/$C800/$CB00` layout.
 - Attribute rectangle per sprite is a single byte value.
-
-## Status (2026-12-20)
-
-Hungry Horace 3D current build (intro-screen update
-2026-12-20); current TAP SHA-256
-`8ebe2f754fe646a5cfedb8d2dc81cdddf85e4ebb65fb85eb3a0ff803661a8eaa`
-(VGA-font credit intro, BORDCR border fix). Delivery tape in
-Google Drive folder `muse.ai`; source/docs/tests in this repo
-on `main` only. Known limitations: isometric view smaller than
-2D, greyscale only, no true foreground occlusion. To convert
-another game, follow `AGENTS.md` at the repo root.

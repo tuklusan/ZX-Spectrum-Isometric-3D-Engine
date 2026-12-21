@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import os, subprocess, sys
-ROM='/home/hatch/workspace/tools-bin/roms/opense.rom'
+ROM=os.environ.get('ROM','48.rom')
 def run(name,patched=True,loops=200,keys='',poke_pc='',poke_loop='',frames=3000):
     env=os.environ.copy();env['STOP_LOOPS']=str(loops)
     if poke_pc:env['POKE_PC']=poke_pc

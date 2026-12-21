@@ -1,30 +1,72 @@
 # ZX Spectrum Isometric 3D Engine
 
-A reusable isometric 3D engine for the ZX Spectrum. Give it a game
-written for the 16K ZX Spectrum and it converts it to an isometric
-3D version for the 48K machine, delivered as a TAP tape image. The
-original game's logic, controls, scoring and sound are preserved;
-only the rendering changes, to greyscale isometric 3D. This
-repository contains the engine and three example builders
-(Hungry Horace, Zebbedy and UFO) — no game tapes are included;
-you supply your own.
+A reusable isometric 3D engine for the ZX Spectrum. Point an AI
+coding agent at this repository with a game written for the 16K
+ZX Spectrum, and it will attempt to convert it to an isometric 3D
+version for the 48K machine, delivered as a TAP tape image file.
+The conversion keeps the original game's logic, controls,
+scoring and sound code as closely as the hardware allows and
+changes the rendering to greyscale isometric 3D; exact
+equivalence is not guaranteed — the intro may add a start press,
+unverified credit lines are omitted, and speed, sound spacing
+and randomness can diverge, especially if the original has no
+delay loop to charge rendering against. This repository
+contains the engine and three example builders (Hungry Horace,
+Zebbedy and UFO) — no game tapes are included; you supply your own.
 
 ## Convert your game
 
-1. Start your favourite AI chat app — one that can read a GitHub
-   repository and run code.
-2. Drop in a 16K tape image containing a game. 2D games with
-   platforms or maps and well-defined sprites work best.
+1. Start your favourite AI coding agent in a Linux or macOS
+   environment — one with a filesystem, Git, web access for
+   credit checks, screenshot inspection, and the ability to
+   clone this repository, install and run build tools (`make`,
+   `python3`, `pasmo`, `gcc` + libz80ex for verification), and
+   give you back a file.
+2. Drop in a 16K tape image containing a game, plus a 48K
+   Spectrum ROM image you are entitled to use (for
+   verification). Tile- or grid-based 2D games with a map and
+   well-defined sprites work best; standard-speed `.tap` and
+   `.tzx` images are accepted for conversion. The three
+   example builders in `games/` need their exact original
+   tapes (see each `games/*/README.md`): Hungry Horace
+   `.tap`/`.tzx`, UFO `.tap`/`.tzx` to build and `.tap` to
+   audit, Zebbedy `.tap` only — and Zebbedy's original itself
+   loads a block at `$FF58`, so it needs a 48K machine.
 3. Enter a prompt like:
 
-   > Execute the workflow in AGENTS.md at
-   > https://github.com/tuklusan/ZX-Spectrum-Isometric-3D-Engine
-   > and deliver a TAP tape image.
+   > Clone https://github.com/tuklusan/ZX-Spectrum-Isometric-3D-Engine,
+   > execute the workflow in its AGENTS.md on the tape I supplied
+   > (using the 48K ROM image I supplied for verification), and
+   > deliver the converted game as a TAP tape image file.
 
-Your AI will follow `AGENTS.md`: analyse the original, build an
-adapter on the generic engine, add the standard intro screen
-crediting the original game, verify the conversion is faithfully
-playable, and deliver the tape.
+Your AI is instructed by `AGENTS.md` to analyse the original,
+build an adapter on the generic engine, add the standard intro
+screen crediting the original game, verify the conversion is
+faithfully playable, and deliver the tape as a file. Not every
+game converts — the workflow says so plainly if yours doesn't fit.
+
+## API
+
+An adapter defines the engine's configuration (object slots
+and size, sprite table, count and cache,
+screen/background/tile/object buffers, projection origin) and
+its required state variables, then
+implements callbacks — `BuildObjects`, `UpdateTiles`,
+`StateChecksum`, `UpdateHud`, `AdapterExtraSprites`,
+sprite-index mapping — plus scene, frame and delay hooks. Each
+frame `RenderDynamic` updates the HUD, checks the adapter's
+state checksum, and — unless forced — skips object rendering
+when unchanged; otherwise it diffs visible/x/y/sprite-pointer
+per fixed 16-byte object slot, restores changed rectangles
+from the static isometric background buffer (pre-rendered
+offline or built at runtime), and redraws changed and
+overlapping 16x16 sprites in depth order, masked-OR over the
+background. `EngineDecompress` unpacks RLE backgrounds for
+the contiguous Hungry Horace buffer layout, `BuildSpriteCache`
+pre-shifts sprites, and the optional-include `IsoIntroDraw`
+helper (with `vga_font.asm`) draws the standard credit intro
+from caller-supplied centred text records. Full contract:
+`doc/API.md`.
 
 ## About
 
