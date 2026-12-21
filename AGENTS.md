@@ -92,13 +92,14 @@ licence permits it and the credit below is preserved.
 This workflow stands on other people's work; keep these
 credits intact and add any tool you introduce in the same form.
 
-- Pasmo, Z80 cross-assembler by Julián Albo — GPL version 3.
+- Pasmo, Z80 cross-assembler by Julián Albo — GPL version 2.
   https://pasmo.speccy.org/
 - Fuse, the Free Unix Spectrum Emulator, by the Fuse team —
   GPL version 2 or later; macOS port by Fredrick Meunier.
   https://fuse-emulator.sourceforge.net/
 - libz80ex (Z80Ex), Z80 CPU emulation library by
-  Pigmaker57 (Boo-boo) — GPL version 2 or later.
+  Pigmaker57 (Boo-boo) — GPL version 2 (upstream header;
+  Debian packaging records GPL-2+).
   https://sourceforge.net/projects/z80ex/
 - VGA 8x8 font glyphs: IBM public-domain fonts via
   Marcel Sondaar / font8x8 (Daniel Hepper), as in
@@ -317,8 +318,9 @@ alternate-frame rendering — in that order, re-measuring each time.
    re-run, hash/audit reported. Audit results are ROM-dependent:
    always name the ROM used and compare against the documented
    baseline for that ROM (Hungry Horace README: current build
-   42/48 with the supplied original 48K ROM this workflow
-   mandates, 44/48 with the OpenSE ROM) — a changed count under
+   43/48 with the supplied original 48K ROM this workflow
+   mandates, 43/48 with the OpenSE ROM, with different diff
+   sets) — a changed count under
    the same ROM is a regression, a different count under a
    different ROM is not, by itself. From a fresh clone HH first
    needs its original tape supplied:

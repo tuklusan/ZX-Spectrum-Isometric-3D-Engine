@@ -14,8 +14,9 @@ FlowerPattern:
 ExitPattern:
         DB $C0,$00,$60,$00,$31,$00,$19,$80,$0F,$80,$07,$80,$03,$80
         DB $00,$0C,$00,$00,$06,$00,$00,$03,$10,$00,$01,$98,$00,$00,$F8,$00,$00,$78,$00,$00,$38
-; Hedge patterns: isometric segment masks normalised to 8 px vertical
-; thickness per occupied column, checkerboard dithered, top edge solid.
+; Hedge patterns: isometric segment masks, mostly 8 px vertical
+; thickness per occupied column (2-12 px at ends/corners),
+; checkerboard dithered, top edge solid.
 ; 13-row bounding box is the isometric slope. E/O = top-row parity.
 WallPatternPtrsE:
         DW 0,WallPat1E,0,0,WallPat4E,WallPat5E,WallPat6E,WallPat7E,WallPat8E

@@ -5,10 +5,12 @@ Paired runs stop after the same number of original main-loop iterations.
 State lines (play/park/score/Horace/bell/panic/lunch/guards/vars) must
 match exactly unless a scenario is marked rng_ok (guard AI reads a
 timing-dependent RNG pointer, so guard positions can legitimately
-diverge over long runs). Visual checks inspect the isometric PPMs:
-greyscale attributes, visible bell/Horace/guard/lunch objects, fruit
-pixel stability over time, and hedge dither preserved inside sprite
-rectangles (masked-OR drawing).
+diverge over long runs). Checks implemented here: greyscale real
+attributes ($38/$B8 only), expected headline-state fragments, and
+renderer lunch visibility (lunch-drop must show a visible type-1
+object in slot 1 with IsoLunchPos set; lunch-eat must clear it).
+Screenshots (analysis/vb-*.ppm) are written for manual inspection;
+this script does not itself inspect PPM pixels.
 """
 import os, re, subprocess, sys
 from pathlib import Path
@@ -58,7 +60,7 @@ def state(txt):
     return lines
 
 def check(name, loops=200, keys='10-80:T', poke_pc='', poke_loop='',
-          rng_ok=False, frames=6000, expect=None):
+          rng_ok=False, frames=6000, expect=None, expect_renderer=None):
     orig = state(run(name + '-orig', False, loops, keys, poke_pc, poke_loop, frames))
     iso = state(run(name + '-iso', True, loops, keys, poke_pc, poke_loop, frames))
     diffs = []
@@ -86,6 +88,19 @@ def check(name, loops=200, keys='10-80:T', poke_pc='', poke_loop='',
             if frag not in iso.get('play', ''):
                 status = 'DIFF'
                 diffs.append(f"expected [{frag}] in iso play [{iso.get('play')}]")
+    if expect_renderer:
+        for frag in expect_renderer:
+            if frag not in iso.get('renderer', ''):
+                status = 'DIFF'
+                diffs.append(f"expected [{frag}] in iso renderer [{iso.get('renderer')}]")
+    if name == 'lunch-drop':
+        # Regression guard: lunch detection was dead code (unreachable
+        # after RedrawWallNeighbours' RET) and the dropped lunch was
+        # never rendered, while state-only checks still passed.
+        m = re.search(r'renderer lunch=([0-9a-f]{4})', iso.get('renderer', ''))
+        if not m or m.group(1) == '0000' or '[1 vis1 type1 ' not in iso.get('renderer', ''):
+            status = 'DIFF'
+            diffs.append(f"lunch not visible in iso renderer [{iso.get('renderer')}]")
     RESULTS.append((name, status))
     print(f"\n[{status}] {name}  iso {iso.get('play','')}")
     print(f"       timing {iso.get('timing','')}  attrs {attrs}")
@@ -149,7 +164,8 @@ def main():
     check('lunch-drop', loops=160, poke_pc='6229:7c65=0001w')
     check('lunch-eat', loops=220, poke_pc='6229:7c65=0001w',
           poke_loop=f'aa:7c6b={pos(21,12):04x}w;aa:7c6d={pos(21,12):04x}w',
-          rng_ok=True, expect=['score=50'])
+          rng_ok=True, expect=['score=50'],
+          expect_renderer=['renderer lunch=0000', '[1 vis0 '])
     # Guard release over time (guard 2 timer 2048 at speed 8)
     rel='6229:6da8=000aw;6229:6daa=0014w;6229:6dac=001ew'
     for rec,(gx,gy) in zip((0x6e0e,0x6e39,0x6e64),((20,12),(22,12),(21,11))):

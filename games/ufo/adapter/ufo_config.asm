@@ -10,7 +10,7 @@
 ; Faithful method, mirroring Hungry Horace:
 ;   * Original machine-code logic, data, scoring, controls, sound and
 ;     timing constants run unchanged.  Only rendering destinations and
-;     a handful of call sites are patched (17 patches, see README.md
+;     a handful of hooks are patched in (17 patches, see README.md
 ;     and build/patches.txt).
 ;   * Gameplay screen writes are redirected to a shadow screen at
 ;     $8000/$9800, so the original collision/scoring code that reads
@@ -40,7 +40,7 @@
 ;   $DF00-$DFBF current object list
 ;   $E000-$E22F pre-shifted sprite cache (7 sprites x 80)
 ;   $E800-$E8DF sprite table built at setup from the original UDGs
-; Entry is the original $64CF (25807); hooks are patched call sites.
+; Entry is the original $64CF (25807); hooks are patched call operands (plus LD BC,5121 -> CALL).
 ; ============================================================================
 
         ORG $9B00

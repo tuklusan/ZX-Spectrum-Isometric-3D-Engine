@@ -56,11 +56,12 @@ mirroring the Hungry Horace shadow-screen method:
   nine screen-write destinations redirected to the shadow screen
   at $8000/$9800 (CLS, print-char, set-print-position,
   get-attribute collision reads, wall/border/bottom attributes),
-  two border values blue -> white (greyscale), and six call-site
-  hooks (title -> intro + original title loop, draw-field ->
-  scene hook, tune -> render-then-tune, delay -> delay hook,
+  two border values blue -> white (greyscale), and six hooks:
+  five call-operand redirects (title -> intro + original title
+  loop, draw-field -> scene hook, tune -> render-then-tune,
   read-keys/move -> move-then-render, print GAME OVER ->
-  greyscale copy). No logic, data, scoring, sound or timing
+  greyscale copy) plus the 3-byte `LD BC,5121` delay setup
+  replaced by `CALL DelayHook`. No logic, data, scoring, sound or timing
   constants are altered.
 * The adapter (`adapter/`) reads the original variables
   ($5B00-$5B1F score/human/lives/time/energy/aliens, $5CB0
@@ -170,10 +171,11 @@ where five aliens move; controls are sampled once per step
 exactly as the original and the game remains human-playable at
 close to the original pace.
 
-Hungry Horace protection: no engine files changed; HH rebuilt
-from clean and its TAP is identical,
-SHA-256 `8ebe2f754fe646a5cfedb8d2dc81cdddf85e4ebb65fb85eb3a0ff803661a8eaa`
-(40,658 bytes). Zebbedy likewise rebuilt identical,
+Hungry Horace protection: no engine files changed for this
+port; HH rebuilt from clean (its current TAP, after the
+2026-12-21 lunch dead-code fix in its own adapter, is
+SHA-256 `182d00dddc2b97c305deee61ca0de99badc0a0ee768b6d4e2a4cda992fc67031`,
+40,658 bytes). Zebbedy likewise rebuilt identical,
 SHA-256 `5377aab624034309981adb60009ca741c2b9f59c3b8d341f3fb825f0fe7ed78f`
 (11,591 bytes).
 

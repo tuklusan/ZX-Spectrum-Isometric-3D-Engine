@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Generate greyscale isometric park backgrounds.
 
-Hedges use the original wall-segment geometry, normalised to an
-8-pixel vertical thickness in every occupied pattern column, then
+Hedges use the original wall-segment geometry (pattern columns
+mostly 8 pixels thick vertically, 2-12 at segment ends/corners;
+hedge_rows adds one pixel below columns thinner than 8), then
 checkerboard dithered (top edge solid) in black on grey. Flowers,
 exits are solid black isometric arrows; gate openings are blank like the original. Every attribute byte is $38.
 

@@ -1,5 +1,6 @@
 ; ----------------------------------------------------------------------------
-; Hooks patched into the original code (call sites only, no logic).
+; Hooks patched into the original code (five call-operand
+; redirects plus LD BC,5121 -> CALL DelayHook; no logic).
 ; Original addresses: title $6117, scene draw $604D, music $621A,
 ; delay $6540, key read/player move $6276, print string $600C.
 

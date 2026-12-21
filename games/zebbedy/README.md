@@ -47,8 +47,11 @@ rendering, mirroring the Hungry Horace shadow-screen method:
 * At setup the ROM "S" channel output routine is replaced by
   the adapter's `ChannelOut`, so every BASIC `PRINT` draws
   into a shadow screen at `$8000`/`$9800` with original
-  AT/INK/PAPER/FLASH/BRIGHT/INVERSE/OVER/TAB semantics, ROM
-  font, block graphics and UDGs. The INPUT prompt still uses
+  AT/INK/PAPER/FLASH/BRIGHT/INVERSE semantics, ROM
+  font, block graphics and UDGs. (OVER and TAB are not used
+  by the game and are not faithfully implemented: the OVER
+  parameter is consumed and ignored, and TAB takes its column
+  from the second parameter byte.) The INPUT prompt still uses
   the lower-screen channel and appears on the real display.
 * `SCREEN$`/`ATTR` reads (lines 140, 150, 260, 270, 380, 390,
   440, 460) become USR calls reading the same shadow screen,
@@ -160,10 +163,12 @@ headless harness, which boots the original 48K ROM.
 
 Timing (main-loop period, stage 1, no input, 60 loops):
 original median 514,012 T-states (6.80 fps); port median
-650,257 T-states (5.37 fps), mean 653,400, p95 660,810.
+650,527 T-states (5.37 fps), mean 653,670, p95 661,130.
 The original BASIC loop has no delay loop to charge renderer
-cost against, so the port runs about 21% slower in stage 1
-(stage 2: 4.40 -> 3.74 fps; stage 3: 3.28 -> 2.88 fps;
+cost against, so in stage 1 the port's loop period is about
+27% longer than the original's (650,527 vs 514,012 T-states),
+i.e. its frame rate is about 21% lower (5.37 vs 6.80 fps;
+stage 2: 4.40 -> 3.74 fps; stage 3: 3.28 -> 2.89 fps;
 stage 4: 3.03 -> 2.56 fps; death sequences dominate mean/p95
 in both). Controls are sampled once per loop exactly as the
 original, and the game remains human-playable at the
@@ -171,10 +176,11 @@ original's already leisurely pace, but it is not within the
 ~1% median target in `AGENTS.md`; that target assumes a host
 delay loop, which Zebbedy does not have.
 
-Hungry Horace protection: no engine files changed; HH rebuilt
-from clean and its TAP is identical,
-SHA-256 `8ebe2f754fe646a5cfedb8d2dc81cdddf85e4ebb65fb85eb3a0ff803661a8eaa`
-(40,658 bytes).
+Hungry Horace protection: no engine files changed for this
+port; HH rebuilt from clean (its current TAP, after the
+2026-12-21 lunch dead-code fix in its own adapter, is
+SHA-256 `182d00dddc2b97c305deee61ca0de99badc0a0ee768b6d4e2a4cda992fc67031`,
+40,658 bytes).
 
 ## Known limitations / caveats
 

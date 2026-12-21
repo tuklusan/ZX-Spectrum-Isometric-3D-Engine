@@ -6,7 +6,8 @@ verifies its blocks, and writes build/ufo-code-patched.bin plus
 build/patches.txt.  Original logic, data, scoring, controls, sound
 and timing constants are unchanged; the 17 patches are rendering
 destinations (real screen -> shadow screen $8000/$9800), greyscale
-border values, and call-site hooks into the adapter.
+border values, and hooks into the adapter (five call-operand
+redirects plus the delay-setup instruction replaced by a call).
 """
 import struct
 import sys
@@ -113,7 +114,8 @@ def main():
     # greyscale border (original blue, border 1)
     patch(0x604E, [1], [7], "playfield border white (greyscale)")
     patch(0x6118, [1], [7], "title border white (greyscale)")
-    # call-site hooks
+    # hooks (five call-operand redirects; the delay patch below
+    # replaces LD BC,5121 with CALL DelayHook)
     patch(0x64E6, word(0x6117), word(syms["IntroHook"]),
           "CALL title -> intro + original title loop")
     patch(0x6512, word(0x604D), word(syms["SceneHook"]),

@@ -8,6 +8,7 @@
 *.z80
 *.rom
 *.ppm
+*.zip
 __pycache__/
 
 # Per-game build outputs (keep the README that documents them)

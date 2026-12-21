@@ -334,63 +334,10 @@ UTNext:
         LD (TmpY),A
         POP BC
         DJNZ UTDY
-; Redraw wall cells around eaten flower (TmpX/TmpY) into BG:
-; clearing the flower cross can remove hedge pixels it overlapped
-; (maze 3 bell path), so restore neighbouring hedge segments.
-RedrawWallNeighbours:
-        LD A,(TmpY)
-        DEC A
-        LD (NeighY),A
-        LD B,3
-RWNRow:
-        PUSH BC
-        LD A,(TmpX)
-        DEC A
-        LD (NeighX),A
-        LD B,3
-RWNCol:
-        PUSH BC
-        LD A,(NeighX)
-        CP 32
-        JR NC,RWNNext
-        LD A,(NeighY)
-        CP 24
-        JR NC,RWNNext
-        LD A,(NeighX)
-        LD B,A
-        LD A,(NeighY)
-        LD C,A
-        CALL TileIndex
-        LD A,(HL)
-        OR A
-        JR Z,RWNNext
-        CP 2
-        JR Z,RWNNext
-        CP 3
-        JR Z,RWNNext
-        CP 9
-        JR Z,RWNNext
-        LD A,(NeighX)
-        LD (IsoX),A
-        LD A,(NeighY)
-        LD (IsoY),A
-        LD HL,BG_BMP
-        LD (DestBase),HL
-        LD HL,BG_ATTR
-        LD (DestAttr),HL
-        CALL DrawStaticCell
-RWNNext:
-        LD A,(NeighX)
-        INC A
-        LD (NeighX),A
-        POP BC
-        DJNZ RWNCol
-        LD A,(NeighY)
-        INC A
-        LD (NeighY),A
-        POP BC
-        DJNZ RWNRow
-        RET
+        ; fall through to lunch detection below;
+        ; RedrawWallNeighbours is a subroutine at the end of
+        ; this file (it must not sit between here and the lunch
+        ; code: its RET made lunch detection unreachable)
         ; lunch eaten? Horace footprint overlaps lunch footprint
         LD HL,(IsoLunchPos)
         LD A,H
@@ -540,3 +487,60 @@ UTGuardNext:
         JP NZ,UTGuardLoop
         RET
 
+; Redraw wall cells around eaten flower (TmpX/TmpY) into BG:
+; clearing the flower cross can remove hedge pixels it overlapped
+; (maze 3 bell path), so restore neighbouring hedge segments.
+RedrawWallNeighbours:
+        LD A,(TmpY)
+        DEC A
+        LD (NeighY),A
+        LD B,3
+RWNRow:
+        PUSH BC
+        LD A,(TmpX)
+        DEC A
+        LD (NeighX),A
+        LD B,3
+RWNCol:
+        PUSH BC
+        LD A,(NeighX)
+        CP 32
+        JR NC,RWNNext
+        LD A,(NeighY)
+        CP 24
+        JR NC,RWNNext
+        LD A,(NeighX)
+        LD B,A
+        LD A,(NeighY)
+        LD C,A
+        CALL TileIndex
+        LD A,(HL)
+        OR A
+        JR Z,RWNNext
+        CP 2
+        JR Z,RWNNext
+        CP 3
+        JR Z,RWNNext
+        CP 9
+        JR Z,RWNNext
+        LD A,(NeighX)
+        LD (IsoX),A
+        LD A,(NeighY)
+        LD (IsoY),A
+        LD HL,BG_BMP
+        LD (DestBase),HL
+        LD HL,BG_ATTR
+        LD (DestAttr),HL
+        CALL DrawStaticCell
+RWNNext:
+        LD A,(NeighX)
+        INC A
+        LD (NeighX),A
+        POP BC
+        DJNZ RWNCol
+        LD A,(NeighY)
+        INC A
+        LD (NeighY),A
+        POP BC
+        DJNZ RWNRow
+        RET

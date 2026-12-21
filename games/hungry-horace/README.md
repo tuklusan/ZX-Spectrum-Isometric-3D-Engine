@@ -26,10 +26,11 @@ Only the rendering is redirected:
   flowers, exits and gate openings are drawn at their original cells.
 - Everything is greyscale: hedges are checkerboard-dithered black on
   grey with a solid top edge, and Horace, guards, bell, lunch, flowers,
-  exits, gates, HUD and title are solid black on grey. Hedge vertical
-  thickness is normalised to 8 pixels in every occupied pattern
-  column (half Horace's 16-pixel height); the 13-row pattern bounding
-  box is the isometric slope. The loading screen bitmap is original
+  exits, gates, HUD and title are solid black on grey. Hedge pattern
+  columns are mostly 8 pixels thick vertically (half Horace's
+  16-pixel height), with thinner/thicker columns at segment ends and
+  corners (2-12 pixels across the six tile patterns); the 13-row
+  pattern bounding box is the isometric slope. The loading screen bitmap is original
   with attributes converted to black/grey/white. Caught and game-over
   flashes use the Spectrum flash bit in black/grey.
 
@@ -150,7 +151,13 @@ unless noted):
   over and demo/title flow, in both.
 
 Bugs found by this audit and fixed: dropped lunch was never rendered
-(previous-object count was never set); sprite-cache addressing wrapped
+(previous-object count was never set, and — found 2026-12-21, after
+that fix — the lunch detection/eating code in `UpdateTiles` was
+unreachable dead code, sitting after `RedrawWallNeighbours`' `RET`;
+it is now restructured so the flower scan falls through to lunch
+detection, with `RedrawWallNeighbours` moved to the end of the
+adapter file, and the audit asserts the dropped lunch is a visible
+renderer object); sprite-cache addressing wrapped
 for sprite index >= 4, garbling most Horace/guard/bell frames; exact
 stun/teleport timers in the render checksum caused full redraws every
 loop. Animation frames now update when the original animation frame
@@ -161,7 +168,7 @@ overlap (a 20px threshold missed 24px-wide phase-4 sprite rectangles,
 erasing bell/fruit until their next frame), and sprites use masked
 OR over hedges. Bell placement verified: park 1 setup word $106A =
 char (10,19) in both original and port; its raised sprite against the
-8px hedge north of it makes it look further back than its footprint.
+hedge north of it makes it look further back than its footprint.
 
 The measurements in this section are from the 2026-12-12
 pre-intro build (OpenSE ROM, as noted above). The expanded
@@ -175,29 +182,33 @@ guard release, four guards and panic, panic capture, caught, game
 over, extra life, hi-score, speed loopback including minimum speed,
 and 2,000-loop scripted play/demo; 46/48 matched exactly on
 headline state on that pre-intro build. That is not the current
-build's result under either ROM. Current build (VGA-font intro,
-tape SHA-256 in Status below), re-run 2026-12-21 with
+build's result under either ROM. Current build (VGA-font intro
+plus the 2026-12-21 lunch dead-code fix, tape SHA-256 in Status
+below), re-run 2026-12-21 (twice, stable) with
 `make analysis/orig_harness` then
 `ROM=/path/to/48.rom python3 tools/audit_visual_behavior.py`:
-**42/48 with the supplied original 48K ROM** (the ROM
+**43/48 with the supplied original 48K ROM** (the ROM
 `../../AGENTS.md` mandates for verification), diffs
-`park2-bell`, `park4-bell`, `guard-release-2600`, `caught`,
-`long-play-2000`, `long-demo-2000`; **44/48 with the OpenSE
-ROM**, diffs the same minus the two bell scenarios. In
-`park2-bell`/`park4-bell` under the original ROM the headline
-state matches (score 210, bell cleared, panic 996) and only
-the first guard's record (position/direction) differs — a
-timing/RNG-class difference that the OpenSE ROM's different
-timing does not trigger. The other diffs are the known
+`park2-bell`, `guard-release-2600`, `caught`,
+`long-play-2000`, `long-demo-2000`; **43/48 with the OpenSE
+ROM**, diffs `demo-500`, `guard-release-2600`, `caught`,
+`long-play-2000`, `long-demo-2000`. In `park2-bell` under the
+original ROM the headline state matches (score 210, bell
+cleared, panic 996) and only the first guard's record
+(position/direction) differs — a timing/RNG-class difference
+that the OpenSE ROM's different timing does not trigger;
+conversely `demo-500` diverges only under OpenSE, the same
+long-run timing/RNG class. The other diffs are the known
 classes: `caught` is a sound-mask difference from T-key frame
 alignment, and `guard-release-2600`/`long-play-2000`/
 `long-demo-2000` are long-run guard-RNG divergence. Always
-name the ROM when quoting this audit; 44/48 is the OpenSE
-figure, not the original-ROM figure. Visual checks: all four
-parks, demo/play/panic/lunch/caught/game-over scenes inspected;
-gameplay attributes only $38/$B8, loading screen $07/$47; park-1
-bell object visible with stable pixel count across animation frames;
-dropped fruit pixel count stable across 140-230 loops. A foreground-
+name the ROM when quoting this audit; the two ROMs give the
+same count with different diff sets. Visual checks: all four
+parks, demo/play/panic/lunch/caught/game-over scenes inspected,
+including the dropped lunch visible in the park-1 lunch-drop
+screenshot; the audit script itself asserts greyscale real
+attributes and that lunch-drop shows a visible type-1 renderer
+object (slot 1, `IsoLunchPos` set) which lunch-eat clears. A foreground-
 hedge occlusion redraw was tried and rejected: it cost enough
 renderer time to disturb long-run timing/input alignment, so depth
 remains masked-OR billboarding.
@@ -232,7 +243,7 @@ make test ORIGINAL=/path/to/HungryHorace.tzx ROM=/path/to/48.rom
 ```
 
 Defaults if the arguments are omitted: `ORIGINAL=HungryHorace.tzx`
-and `ROM=48.rom` in this directory. `make test` is a 900-loop
+and `ROM=48.rom` in this directory. `make test` is a 900-frame
 smoke run, not the paired audit; the paired audits are
 `tools/audit.py` (scenario audit) and
 `tools/audit_visual_behavior.py` (48-scenario visual audit),
@@ -289,7 +300,7 @@ instead of flashing black/white against the game sound writes.
 
 Building from the original tape as above produces
 `hungry-horace-isometric-48k.tap` with SHA-256
-`8ebe2f754fe646a5cfedb8d2dc81cdddf85e4ebb65fb85eb3a0ff803661a8eaa`
+`182d00dddc2b97c305deee61ca0de99badc0a0ee768b6d4e2a4cda992fc67031`
 (VGA-font credit intro, BORDCR border fix). The tape is not in
 this repo. Known limitations: isometric view smaller than 2D,
 greyscale only, no true foreground occlusion. To convert

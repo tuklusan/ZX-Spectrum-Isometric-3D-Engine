@@ -30,20 +30,20 @@ ROM = os.environ.get("ROM", "48.rom")
 SHOTDIR = os.environ.get("SHOTDIR", os.path.join(GAME, "build", "audit-shots"))
 HARNESS = "/tmp/zebbedy-harness"
 
-# name, stoploops, loopkeys, pokevar, compare_vars, shot_loop
+# name, stoploops, loopkeys, pokevar, compare_vars
 SCENARIOS = [
-    ("no-input",      60, "", "", True, 60),
-    ("move-left",     40, "5-14:1", "", True, 40),
-    ("move-right",    40, "5-14:2", "", True, 40),
-    ("wrap-left",     60, "5-40:1", "", True, 60),
-    ("jump",          12, "5-5:0", "", True, 12),
-    ("jump-hold",     12, "5-11:0", "2:men=99", False, 12),
-    ("bell-stage2",   20, "", "5:x=1;5:y=0", True, 20),
-    ("stage2-ufo",    80, "", "2:st=2", False, 80),
-    ("stage3-robot",  35, "", "2:st=3", False, 80),
-    ("stage4-alien",  35, "", "2:st=4", False, 80),
-    ("death-fall",    30, "", "5:y=18;5:x=15;5:men=5", False, 30),
-    ("long-play",    300, "10-30:1;60-80:2;120-121:0;200-220:1", "", False, 300),
+    ("no-input",      60, "", "", True),
+    ("move-left",     40, "5-14:1", "", True),
+    ("move-right",    40, "5-14:2", "", True),
+    ("wrap-left",     60, "5-40:1", "", True),
+    ("jump",          12, "5-5:0", "", True),
+    ("jump-hold",     12, "5-11:0", "2:men=99", False),
+    ("bell-stage2",   20, "", "5:x=1;5:y=0", True),
+    ("stage2-ufo",    80, "", "2:st=2", False),
+    ("stage3-robot",  35, "", "2:st=3", False),
+    ("stage4-alien",  35, "", "2:st=4", False),
+    ("death-fall",    30, "", "5:y=18;5:x=15;5:men=5", False),
+    ("long-play",    300, "10-30:1;60-80:2;120-121:0;200-220:1", "", False),
 ]
 
 VAR_RE = re.compile(r"(\w+)=(-?[\d.]+)")
@@ -103,7 +103,7 @@ def screen_diffs(orig_mem, port_mem):
     for r in range(22):
         ob, pb = rowbytes(orig_mem, 0x4000, r), rowbytes(port_mem, 0x8000, r)
         d = sum(a != b for a, b in zip(ob, pb))
-        if r in (2, 5, 8, 11, 14, 17):
+        if r in (2, 5, 8, 11, 14, 17, 20):
             plat += d
         else:
             bmp += d
@@ -122,7 +122,7 @@ def main():
                     os.path.join(HERE, "harness.c"), "-lz80ex"], check=True)
     os.makedirs(SHOTDIR, exist_ok=True)
     failures = 0
-    for name, loops, keys, poke, cmp_vars, shot_loop in SCENARIOS:
+    for name, loops, keys, poke, cmp_vars in SCENARIOS:
         shot = os.path.join(SHOTDIR, name + ".ppm")
         o = run(orig_tap, loops, keys, poke, None, "/tmp/zebbedy-orig.bin", False)
         p = run(port_tap, loops, keys, poke, shot, "/tmp/zebbedy-port.bin", True)

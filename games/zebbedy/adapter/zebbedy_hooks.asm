@@ -669,7 +669,8 @@ PadDELoop:
 ; ----------------------------------------------------------------------------
 ; Shadow PRINT channel output.  A = character/control from ROM PRINT.
 ; Replicates ROM upper-screen PRINT semantics into the shadow screen:
-; AT/INK/PAPER/FLASH/BRIGHT/INVERSE/TAB/CR, temporary attributes reset
+; AT/INK/PAPER/FLASH/BRIGHT/INVERSE/CR (OVER/TAB unused by the
+; game and not faithfully implemented), temporary attributes reset
 ; to ATTR_P at CR, UDG/block/ROM glyphs, wrap at column 32.
 ChannelOut:
         PUSH AF
