@@ -2,10 +2,13 @@
 ; Optional intro-screen helper (opt-in: include only in ports that use it;
 ; Hungry Horace keeps its own adapter copy and is unaffected).
 ;
-; Draws centred credit text in the VGA 8x8 font (vga_font.asm, include
-; it anywhere in your assembly).  Greyscale: caller clears the real
-; screen and sets attributes (e.g. $38 black on white/grey) first;
-; IsoIntroDraw itself writes bitmap only.
+; Draws caller-positioned credit text in the VGA 8x8 font
+; (vga_font.asm, include it anywhere in your assembly); the
+; helper does not centre lines itself.  Greyscale: caller
+; clears the real screen and sets attributes (e.g. $38 black
+; on white/grey) first; IsoIntroDraw itself writes bitmap
+; only, and hardcodes the bitmap at $4000 (it ignores
+; ISO_SCREEN_BMP), so it suits only the standard screen.
 ;
 ;   LD HL,IntroText
 ;   CALL IsoIntroDraw

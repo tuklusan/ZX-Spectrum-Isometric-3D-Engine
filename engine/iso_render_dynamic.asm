@@ -1,4 +1,8 @@
 ; ----------------------------------------------------------------------------
+; RenderDynamic: one frame (see doc/API.md).  Cost added to
+; IsoCostUnits: checksum unchanged +80; changed objects +1200;
+; checksum changed but no object changed +0 (PrevStateSum still
+; advances, ForceDynamic cleared, OBJ_PREV not re-saved).
 RenderDynamic:
         CALL UpdateHud
         CALL StateChecksum
@@ -20,7 +24,8 @@ RDBuild:
         LD (PrevStateSum),HL
         CALL UpdateTiles
         CALL BuildObjects
-        ; determine changed slots (bytes 0..7 of each 16-byte slot)
+        ; determine changed slots (visible/x/y/sprite-pointer:
+        ; bytes 0, 2, 3, 5, 6 of each 16-byte slot)
         XOR A
         LD (AnyChanged),A
         LD B,ISO_MAX_OBJECTS
@@ -175,7 +180,8 @@ RDMarkNext:
         POP BC
         DEC B
         JP NZ,RDMark
-        ; draw marked objects in depth order (selection over 7 slots)
+        ; draw marked objects in depth order (selection over
+        ; ISO_MAX_OBJECTS slots)
 RDDrawSelect:
         LD A,255
         LD (BestDepth),A

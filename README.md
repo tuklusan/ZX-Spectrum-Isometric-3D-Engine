@@ -1,8 +1,8 @@
 # ZX Spectrum Isometric 3D Engine
 
 A reusable isometric 3D engine for the ZX Spectrum. Point an AI
-coding agent at this repository with a game written for the 16K
-ZX Spectrum, and it will attempt to convert it to an isometric 3D
+coding agent at this repository with a 16K-era ZX Spectrum game,
+and it will attempt to convert it to an isometric 3D
 version for the 48K machine, delivered as a TAP tape image file.
 The conversion keeps the original game's logic, controls,
 scoring and sound code as closely as the hardware allows and
@@ -23,15 +23,18 @@ Zebbedy and UFO) — no game tapes are included; you supply your own.
    `AGENTS.md` (`make`, `python3`, `pasmo` to build;
    `gcc` + libz80ex and the Fuse emulator to verify), and
    give you back a file.
-2. Drop in a 16K tape image containing a game, plus the 48K
+2. Drop in a tape image of a 16K-era game, plus the 48K
    Spectrum ROM image from the Fuse emulator distribution:
    download it from https://fuse-emulator.sourceforge.net/,
    extract `48.rom`, and upload that file to your AI chat
    app alongside the tape
    (needed for verification; this repository includes no
    ROM). Tile- or grid-based 2D games with a map and
-   well-defined sprites work best; standard-speed `.tap` and
-   `.tzx` images are accepted for conversion.
+   well-defined sprites work best. Standard-speed `.tap`/`.tzx`
+   images are the conversion input in general, but individual
+   example builders may accept only one format, and a supplied
+   original may itself need a 48K machine to load — see each
+   builder's README.
 3. Enter a prompt like:
 
    > Clone https://github.com/tuklusan/ZX-Spectrum-Isometric-3D-Engine,
@@ -47,26 +50,18 @@ game converts — the workflow says so plainly if yours doesn't fit.
 
 ## API
 
-An adapter defines the engine's configuration (object slots
-and size, sprite table, count and cache,
-screen/background/tile/object buffers, projection origin) and
-its required state variables, then
-implements callbacks — `BuildObjects`, `UpdateTiles`,
-`StateChecksum`, `UpdateHud`, `AdapterExtraSprites`,
-sprite-index mapping — plus scene, frame and delay hooks. Each
-frame `RenderDynamic` updates the HUD, checks the adapter's
-state checksum, and — unless forced — skips object rendering
-when unchanged; otherwise it diffs visible/x/y/sprite-pointer
-per fixed 16-byte object slot, restores changed rectangles
-from the static isometric background buffer (pre-rendered
-offline or built at runtime), and redraws changed and
-overlapping 16x16 sprites in depth order, masked-OR over the
-background. `EngineDecompress` unpacks RLE backgrounds for
-the engine's contiguous buffer layout, `BuildSpriteCache`
-pre-shifts sprites, and the optional-include `IsoIntroDraw`
-helper (with `vga_font.asm`) draws the standard credit intro
-from caller-supplied centred text records. Full contract:
-`doc/API.md`.
+An adapter defines the engine configuration and state
+variables, then implements callbacks (`BuildObjects`,
+`UpdateTiles`, `StateChecksum`, `UpdateHud`,
+`AdapterExtraSprites`, sprite-index mapping) plus scene,
+frame and delay hooks. Each frame `RenderDynamic` updates
+the HUD, skips object rendering when the adapter checksum is
+unchanged, and otherwise redraws changed 16x16 sprites in
+depth order, masked-OR over a static isometric background.
+`EngineDecompress` unpacks RLE backgrounds, `BuildSpriteCache`
+pre-shifts sprites, and the optional `IsoIntroDraw` helper
+draws the standard credit intro from caller-supplied text
+records. Full contract: `doc/API.md`.
 
 ## About
 

@@ -15,6 +15,7 @@ without touching their logic.
 - `iso_*.asm` — engine core (decompress/cache, frame renderer,
   coordinates, objects/sprites, pattern/screen).
 - `iso_intro.asm` + `vga_font.asm` — optional-include standard intro
-  screen helper (centred VGA 8x8 credit text, opt-in include).
+  screen helper (caller-positioned VGA 8x8 credit text, opt-in
+  include; hardcodes the `$4000` bitmap).
 - Reference adapter: `../games/hungry-horace/adapter/` (Hungry Horace,
   classic modules).

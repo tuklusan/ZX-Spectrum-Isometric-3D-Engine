@@ -9,7 +9,11 @@ exits are solid black isometric arrows; gate openings are blank like the origina
 Output is RLE-compressed for the renderer decompressor:
   control 0..127   literal run, length control+1
   control 128..255 repeat next byte, length control-125
-Park stream addresses in adapter/hungry_horace_hooks.asm are updated in place.
+Park stream addresses in adapter/hungry_horace_hooks.asm are updated in place:
+the DBPark0-DBPark2 and park-4 LD HL operands are rewritten to the
+compressed streams' addresses in src/backgrounds.bin.  This source
+rewrite is part of the build (see README "Building"); with the exact
+original tape it reproduces the committed operands unchanged.
 """
 import re
 from pathlib import Path

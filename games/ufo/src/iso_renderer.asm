@@ -1,5 +1,5 @@
 ; UFO isometric renderer: generic engine + UFO adapter.
-; See doc/API.md for the reusable engine contract.  No engine files
+; See ../../doc/API.md (from games/ufo/) for the engine contract.  No engine files
 ; are modified for this port.
         INCLUDE "adapter/ufo_config.asm"
         INCLUDE "adapter/ufo_hooks.asm"

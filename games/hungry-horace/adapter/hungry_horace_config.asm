@@ -48,7 +48,7 @@ V_BELL_POS  EQU $7CC4
 V_BELL_ANIM EQU $7CC6
 
 
-; Generic engine configuration (see ../../doc/API.md)
+; Generic engine configuration (see ../../doc/API.md from games/hungry-horace/)
 ISO_MAX_OBJECTS   EQU 7
 ISO_OBJECT_SIZE   EQU 16
 ISO_SPRITE_CACHE  EQU $D000

@@ -57,8 +57,8 @@ as the Zebbedy/UFO adapters do for generated/scrolling scenes.
 ## 6. Intro screen
 
 Replace any flashing banner/title art with the standard centred
-credit text in VGA 8x8 font (`engine/iso_intro.asm` +
-`engine/vga_font.asm`): "<Game> 3D", concept line, verified
+credit text in VGA 8x8 font (`../engine/iso_intro.asm` +
+`../engine/vga_font.asm`): "<Game> 3D", concept line, verified
 original credits, engine credits, start prompt. Preserve title
 music/attract/start behaviour and timing (cycle padding). Full
 standard and traps: `../AGENTS.md`.
@@ -75,6 +75,8 @@ if short deterministic scenarios match.
 ## 8. Timing calibration
 
 Measure loop-period median/mean/p95 original vs port. Calibrate
-`IsoCostUnits` values (unchanged/HUD/changed) so median period
+`IsoCostUnits` values (unchanged/HUD/changed, plus the
+checksum-changed/no-object-changed case, which the engine
+charges 0 for — see `API.md`) so median period
 matches. Accept mean spikes on multi-sprite movement frames and
 scene transitions; disclose them.

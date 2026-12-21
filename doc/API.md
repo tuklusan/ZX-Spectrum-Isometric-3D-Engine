@@ -35,14 +35,14 @@ game's delay/wait loop (see Delay compensation).
 | `iso_objects_sprites.asm` | Object construction/sort/compare, rectangle restore, masked-OR sprite draw |
 | `iso_pattern_screen.asm` | Pattern blit (0/4px phase), screen/attribute address helpers |
 | `adapter_template.asm` | Skeleton adapter with every required callback |
-| `iso_intro.asm` | Optional intro-screen helper: centred credit text (opt-in) |
+| `iso_intro.asm` | Optional intro-screen helper: caller-positioned credit text (opt-in) |
 | `vga_font.asm` | VGA 8x8 font for the intro helper (IBM public domain) |
 
 Docs: `../AGENTS.md` (agent conversion workflow), `API.md` (this
 document), `PORTING.md`, `ARCHITECTURE.md` (all paths in this
 document are relative to `doc/` unless stated).
 
-The Hungry Horace adapter lives in `games/hungry-horace/adapter/` and is the reference
+The Hungry Horace adapter lives in `../games/hungry-horace/adapter/` and is the reference
 implementation (classic modules). Shared-engine changes must not break Hungry Horace:
 rebuild HH and re-run its audit/scenes before shipping; prefer
 opt-in/configured paths so HH keeps its existing code path.
@@ -103,10 +103,10 @@ phases per sprite. `ISO_MAX_OBJECTS` must be 1-15.
 | +8 | pixel left (computed) |
 | +9 | pixel top (computed) |
 | +10 | width bytes 2 or 3 (computed) |
-| +11 | attribute column (computed) |
-| +12 | attribute row (computed) |
-| +13 | attribute width (computed) |
-| +14 | attribute height (computed) |
+| +11 | attribute column (computed: `(left+4)/8`) |
+| +12 | attribute row (computed: `(top+4)/8`) |
+| +13 | attribute width (hardcoded 2 by `AddObject`) |
+| +14 | attribute height (hardcoded 2 by `AddObject`) |
 | +15 | changed/marked flag (engine) |
 
 Adapter fills fixed slots via `AddObject` using
@@ -137,22 +137,42 @@ Limits: `ISO_OBJECT_SIZE` must be 16 (strides are hardcoded),
   `(CacheSrc)` to `(CacheDst)`, advancing `CacheDst` by 80.
 - `RenderDynamic` — one frame: calls `UpdateHud`, then
   `StateChecksum`; if `(StateSum)` is unchanged and
-  `ForceDynamic=0`, skips object rendering. Otherwise adapter
-  callbacks build objects and report
+  `ForceDynamic=0`, skips object rendering (+80 cost units).
+  Otherwise adapter callbacks build objects and report
   tile changes, the engine diffs visible/x/y/sprite-pointer
   per fixed slot, restores changed previous rectangles from
   the background, and redraws changed plus overlapping
-  neighbour objects in depth order. Sets `IsoCostUnits` for
-  delay compensation.
+  neighbour objects in depth order (+1200). Third case:
+  checksum changed but no object slot changed (and
+  `ForceDynamic=0`) — `PrevStateSum` still advances to the new
+  checksum and `ForceDynamic` is cleared, but the engine adds
+  no cost units of its own (any HUD charge from `UpdateHud`
+  still stands) and `OBJ_PREV` is not re-saved, so the next
+  changed frame still diffs against the older object list.
+  Sets/adds `IsoCostUnits` for delay compensation.
 - `IsoIntroDraw` (optional include, `iso_intro.asm` +
   `vga_font.asm`) — HL = text table (`DB row,col,"TEXT",0`
   records, `$FF` terminated); draws the supplied text records
   in the VGA 8x8 font. Caller clears screen/attributes first
-  and supplies centred row/col values; the helper does not
-  centre text itself. See `../AGENTS.md` for the standard
-  intro text.
+  and supplies the row/col values (centred, per the standard
+  in `../AGENTS.md`); the helper does not centre text itself.
+  It also hardcodes the real bitmap at `$4000` and ignores
+  `ISO_SCREEN_BMP`, so it only suits ports whose display is
+  the standard screen.
+- `PatternBlit` — draws a 16px-wide pattern (`PatPtr`,
+  `PatLeft`, `PatTop`, `PatRows`) into the bitmap at
+  `DestBase`, at 0/4px phase. `PatMode=0` is the fast OR
+  path: pattern data is phase-0 rows (2 bytes/row) followed
+  by pre-shifted phase-4 rows (3 bytes/row), ORed over the
+  destination. Any nonzero `PatMode` is the slow clear-only
+  path: it reads only the phase-0 rows, shifts at runtime
+  for phase 4, and clears (`AND` complement) the pattern
+  bits from the destination. There is no slow OR mode — the
+  OR branch inside the slow path's `PBApply` is unreachable,
+  because `PatternBlit` dispatches every nonzero `PatMode`
+  to the slow path and `PBApply` ORs only when `PatMode=0`.
 - `AddObject`, `SortObjects`, `ObjectsChanged`, `RestoreRect`,
-  `DrawSprite`, `PatternBlit`, `ScreenAddr`, `SetAttrPix`,
+  `DrawSprite`, `ScreenAddr`, `SetAttrPix`,
   `TileIndex`, `PosToChar`, `DownLineHL` — see source headers.
 
 ## Adapter callbacks (adapter must provide)
@@ -168,7 +188,13 @@ Limits: `ISO_OBJECT_SIZE` must be 16 (strides are hardcoded),
 - `AdapterExtraSprites` — cache sprites not in the main table
   (or plain `RET`).
 - `AdapterSpriteIndex` — HL = sprite source pointer → HL = cache
-  index. Must preserve IX/IY if it uses them (engine saves them).
+  index. `DrawSprite` pushes IX (object) and IY (destination)
+  around this call, so the callback may clobber IX/IY.
+  That saving is local to this callback: the engine as a
+  whole clobbers IX/IY (and other registers), so scene/frame/
+  delay hooks must preserve the host game's IX/IY and shadow
+  registers across the whole engine call (see `../AGENTS.md`
+  traps).
 - Scene/level draw hook — build the static background buffer
   (pre-rendered RLE via `EngineDecompress` for the contiguous
   Hungry Horace layout, or built at runtime as Zebbedy/UFO
@@ -186,11 +212,16 @@ The engine references adapter-defined variables; define all of
 these in adapter data (see `../engine/adapter_template.asm` for
 the full list with sizes): `AddSlot/AddType/AddX/AddY/AddAttr/
 AddSprite` (AddObject inputs), `ObjCurCount/ObjPrevCount`,
-`ForceDynamic`, `HudForce`, `StateSum/PrevStateSum`,
+`ForceDynamic`, `StateSum/PrevStateSum`,
 `IsoCostUnits`, `SpriteCacheBuilt`, `CacheSrc/CacheDst`,
 `DestBase/DestAttr`, `PatPtr/PatLeft/PatTop/PatRows/PatMode/
-PatRow/PatDest`, `SprByte0/SprByte1`, `RectRow`, `AnyChanged`,
-`BestDepth/BestObj`, `TmpPtr`, `SortPasses`.
+PatRow/PatDest` (if `iso_pattern_screen.asm` is included),
+`SprByte0/SprByte1`, `SprSrcPtr`, `RectRow`, `AnyChanged`,
+`BestDepth/BestObj`, `TmpPtr`, and `SortPasses` (only if
+`SortObjects` is used). `HudForce` is not engine-required:
+it is an adapter convention the example ports use to force a
+HUD redraw from their own `UpdateHud`; define it only if your
+adapter uses it.
 
 ## Host game obligations
 
@@ -210,9 +241,13 @@ shadow screen) and a handful of call sites. Hungry Horace needed
 ## Timing model
 
 `RenderDynamic` adds to `IsoCostUnits` in host delay-loop
-units: unchanged frame +80, changed-object frame +1200. Any
+units: checksum-unchanged frame +80, changed-object frame
++1200, and checksum-changed-but-no-object-changed frame +0
+(see `RenderDynamic` above; `PrevStateSum` advances and
+`OBJ_PREV` is not re-saved in that case). Any
 HUD charge is adapter-defined (Hungry Horace adds 150), so
-totals can be 230/1350. Calibrate per host. The delay hook
+totals can be 230/1350, or 150 in the third case when the
+HUD charge applies. Calibrate per host. The delay hook
 subtracts the total from the
 original delay count, preserving original loop period as closely as
 practical. Literal cycle identity is impossible with a different

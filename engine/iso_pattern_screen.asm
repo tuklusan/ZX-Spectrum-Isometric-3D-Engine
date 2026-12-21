@@ -1,4 +1,11 @@
-PatternBlit:                    ; PatPtr/PatLeft/PatTop/PatRows/PatMode
+; PatternBlit: PatPtr/PatLeft/PatTop/PatRows/PatMode.
+; PatMode=0: fast OR; pattern is phase-0 rows (2 bytes/row)
+; followed by pre-shifted phase-4 rows (3 bytes/row).
+; PatMode<>0: slow clear-only; reads phase-0 rows only, shifts
+; at runtime for phase 4, clears pattern bits (AND complement).
+; No slow OR mode exists: PBApply's OR branch needs PatMode=0,
+; which PatternBlit never dispatches to the slow path.
+PatternBlit:
         LD A,(PatMode)
         OR A
         JP NZ,PatternBlitSlow

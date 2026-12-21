@@ -22,7 +22,7 @@ AddObject:
         LD (IX+6),H
         LD A,(AddAttr)
         LD (IX+7),A
-        ; anchor sx = 124 + (x-y)*4, left = sx-8
+        ; anchor sx = ISO_ORIGIN_X + (x-y)*4, left = sx-8
         LD A,(AddX)
         LD B,A
         LD A,(AddY)
@@ -325,9 +325,9 @@ DSRow:
         LD A,(IX+8)
         AND 7
         JR NZ,DSPhase4
-        ; masked OR for every object incl. bell: sprite black
-        ; pixels over background, hedge dither preserved in
-        ; transparent sprite pixels (no rectangle clearing)
+        ; masked OR for every object: sprite black pixels over
+        ; background, background preserved in transparent sprite
+        ; pixels (no rectangle clearing)
         LD A,(IY+0)
         OR (HL)
         LD (IY+0),A

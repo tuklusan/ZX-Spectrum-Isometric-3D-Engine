@@ -110,6 +110,9 @@ TmpMin:         DB 0
 TmpMax:         DB 0
 FramePad:       DW 0
 
+; IntroText columns as shipped: several lines are not exactly
+; centred (documented exception in README; recentring would
+; change the delivery tape hash, so do not "fix" casually).
 IntroText:
         DB 2,10,"ZEBBEDY 3D",0
         DB 4,1,"A 3D isometric concept of the",0

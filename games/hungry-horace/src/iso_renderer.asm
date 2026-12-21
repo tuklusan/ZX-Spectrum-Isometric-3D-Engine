@@ -1,5 +1,5 @@
 ; Hungry Horace isometric renderer: generic engine + HH adapter.
-; See doc/API.md for the reusable engine contract.
+; See ../../doc/API.md (from games/hungry-horace/) for the engine contract.
         INCLUDE "adapter/hungry_horace_config.asm"
         INCLUDE "adapter/hungry_horace_hooks.asm"
         INCLUDE "../../engine/iso_decompress_cache.asm"

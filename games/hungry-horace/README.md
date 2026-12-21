@@ -6,8 +6,8 @@ builder and its adapter are covered by the repository
 [LICENSE](../../LICENSE).
 
 This is not a remake or an inspired-by game. The original 1982 Hungry
-Horace code supplied by Supratim runs at its original addresses and
-makes every gameplay decision: the four parks, Horace, guards and their
+Horace code, from the tape the builder supplies, runs at its
+original addresses and makes every gameplay decision: the four parks, Horace, guards and their
 AI/release timers, bell and panic behaviour, lunch dropping, flowers,
 gates/teleports, exits, scoring, extra lives, demo/attract mode, sounds
 and keyboard handling are the original logic and data.
@@ -164,20 +164,36 @@ char (10,19) in both original and port; its raised sprite against the
 8px hedge north of it makes it look further back than its footprint.
 
 The measurements in this section are from the 2026-12-12
-pre-intro build; the current intro/font build was re-audited at
-44/48 with the same known RNG/timing-class differences when the
-intro was replaced on 2026-12-20. Expanded visual/behavioural
-audit (`tools/audit_visual_behavior.py`, 2026-12-12 pre-intro
-build, 48 paired original-vs-port scenarios at equal loop counts): demo,
+pre-intro build (OpenSE ROM, as noted above). The expanded
+visual/behavioural audit (`tools/audit_visual_behavior.py`,
+48 paired original-vs-port scenarios at equal loop counts)
+on that pre-intro build covered: demo,
 play start, Q/Z/I/P and 4/3/1/8 controls, blocked direction, sound
 toggle, entry/bell/exit/flower in all four parks, gates in parks
 1/2/4, teleport invisibility, lunch drop and eat (+50), staggered
 guard release, four guards and panic, panic capture, caught, game
 over, extra life, hi-score, speed loopback including minimum speed,
-and 2,000-loop scripted play/demo. 46/48 matched exactly on headline
-state; the two diffs were a sound-mask difference from T-key frame
-alignment in the caught scenario and long-run guard-RNG divergence
-after caught/game-over/demo progression. Visual checks: all four
+and 2,000-loop scripted play/demo; 46/48 matched exactly on
+headline state on that pre-intro build. That is not the current
+build's result under either ROM. Current build (VGA-font intro,
+tape SHA-256 in Status below), re-run 2026-12-21 with
+`make analysis/orig_harness` then
+`ROM=/path/to/48.rom python3 tools/audit_visual_behavior.py`:
+**42/48 with the supplied original 48K ROM** (the ROM
+`../../AGENTS.md` mandates for verification), diffs
+`park2-bell`, `park4-bell`, `guard-release-2600`, `caught`,
+`long-play-2000`, `long-demo-2000`; **44/48 with the OpenSE
+ROM**, diffs the same minus the two bell scenarios. In
+`park2-bell`/`park4-bell` under the original ROM the headline
+state matches (score 210, bell cleared, panic 996) and only
+the first guard's record (position/direction) differs — a
+timing/RNG-class difference that the OpenSE ROM's different
+timing does not trigger. The other diffs are the known
+classes: `caught` is a sound-mask difference from T-key frame
+alignment, and `guard-release-2600`/`long-play-2000`/
+`long-demo-2000` are long-run guard-RNG divergence. Always
+name the ROM when quoting this audit; 44/48 is the OpenSE
+figure, not the original-ROM figure. Visual checks: all four
 parks, demo/play/panic/lunch/caught/game-over scenes inspected;
 gameplay attributes only $38/$B8, loading screen $07/$47; park-1
 bell object visible with stable pixel count across animation frames;
@@ -198,8 +214,16 @@ Toolchain.
 Build inputs not in this repo (distribution constraints):
 `analysis/code.bin`, `analysis/screen.scr` and generated
 `src/backgrounds.bin`. Supply your own exact original Hungry
-Horace tape (standard-speed `.tap` or `.tzx`; block sizes and
-checksums are verified) and the builder extracts/generates them:
+Horace tape (standard-speed `.tap` or `.tzx`) and the builder
+extracts/generates them. Note what the builder does and does
+not verify: `tools/extract_original.py` checks each tape
+block's checksum (self-consistency) and matches the two CODE
+blocks by header type, length and load address only, and
+`tools/make_patched.py` patches fixed addresses without
+asserting the original bytes there. A different revision or
+another tape with the same block layout would therefore be
+patched silently; the expected tape hash in Status below is
+only produced from the exact original.
 
 ```sh
 cd games/hungry-horace
@@ -219,7 +243,16 @@ verifies block checksums, and extracts the loading screen
 (CODE 6912 at `$4000`) and game code (CODE 8267 at `$5FB5`);
 `tools/make_backgrounds.py` then generates the four pre-drawn
 greyscale isometric park backgrounds from the original park
-maps. Do not commit or redistribute the extracted original data
+maps into `src/backgrounds.bin` — and, because the compressed
+stream lengths set the park stream addresses, it also rewrites
+the four `LD HL` stream-address operands in
+`adapter/hungry_horace_hooks.asm` (`DBPark0`-`DBPark2` and the
+park-4 load) in place. That rewrite is part of the build: with
+the exact original it reproduces the committed operands
+unchanged, but if stream lengths ever change, expect a dirty
+working tree in that file and commit the new operands with
+the change that caused them; do not hand-edit those operands.
+Do not commit or redistribute the extracted original data
 or the built tape. `make analysis/orig_harness` then
 `ROM=/path/to/48.rom python3 tools/audit.py` reruns the original-vs-port scenario audit. New ports follow
 `../../AGENTS.md`.

@@ -8,3 +8,6 @@ Binaries are not committed to git.
 - `patches.txt` — human-readable patch list
 - `ufo-isometric-48k.tap` — delivery tape
 - `audit-shots/` — paired-audit screenshots (PPM, from `make test`)
+
+`make clean` removes all of the above. Binary outputs are
+not committed to git (see root `.gitignore`).

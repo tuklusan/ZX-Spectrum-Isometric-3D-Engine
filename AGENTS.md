@@ -253,9 +253,12 @@ attribution comment. Text, adjusted per game:
 
 ### 7. Timing
 Charge renderer cost against the host delay loop. The engine
-adds to `IsoCostUnits`: unchanged frame +80, changed-object
-frame +1200; any HUD charge is adapter-defined (Hungry Horace
-adds 150) — calibrate per host. Measure loop-period median/mean/p95, original vs port,
+adds to `IsoCostUnits`: checksum-unchanged frame +80,
+changed-object frame +1200, and checksum-changed-but-no-
+object-changed frame +0 (`PrevStateSum` still advances and
+`OBJ_PREV` is not re-saved; see `doc/API.md`); any HUD charge
+is adapter-defined (Hungry Horace adds 150) — calibrate
+per host. Measure loop-period median/mean/p95, original vs port,
 at equal main-loop counts. Target median within ~1%; disclose
 mean spikes (multi-sprite frames, scene transitions). If frame
 rate is not human-playable, optimise before delivering: checksum
@@ -311,7 +314,13 @@ alternate-frame rendering — in that order, re-measuring each time.
    controls responsive, no unexplained spins/deaths — every
    hazard that can kill the player must be visible.
 5. **HH protection:** if `engine/` changed, HH rebuilt + audit
-   re-run, hash/audit reported. From a fresh clone HH first
+   re-run, hash/audit reported. Audit results are ROM-dependent:
+   always name the ROM used and compare against the documented
+   baseline for that ROM (Hungry Horace README: current build
+   42/48 with the supplied original 48K ROM this workflow
+   mandates, 44/48 with the OpenSE ROM) — a changed count under
+   the same ROM is a regression, a different count under a
+   different ROM is not, by itself. From a fresh clone HH first
    needs its original tape supplied:
    `make -C games/hungry-horace ORIGINAL=/path/to/HungryHorace.tzx`
    extracts `analysis/code.bin`/`analysis/screen.scr` and

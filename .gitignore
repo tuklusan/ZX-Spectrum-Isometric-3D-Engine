@@ -1,0 +1,19 @@
+# Binaries are never committed: original/delivery tapes, ROMs,
+# snapshots, extracted original data and build outputs live
+# outside git (see GITHUB.md).  Example builders build their
+# tapes from originals the builder supplies.
+*.tap
+*.tzx
+*.sna
+*.z80
+*.rom
+*.ppm
+__pycache__/
+
+# Per-game build outputs (keep the README that documents them)
+games/*/build/*
+!games/*/build/README.md
+
+# Hungry Horace extracted/generated build inputs and audit output
+games/hungry-horace/analysis/
+games/hungry-horace/src/backgrounds.bin

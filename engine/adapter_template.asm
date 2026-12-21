@@ -56,6 +56,9 @@
 ;        RET
 
 ; AdapterSpriteIndex: HL = sprite source ptr -> HL = cache index.
+;   DrawSprite saves IX/IY around this call, so it may clobber
+;   them; scene/frame/delay hooks must still preserve the host
+;   game's IX/IY and shadow registers across engine calls.
 ;AdapterSpriteIndex:
 ;        RET
 
@@ -66,7 +69,9 @@
 ;ObjCurCount:    DB 0
 ;ObjPrevCount:   DB 0
 ;ForceDynamic:   DB 0        ; 1 = render despite unchanged checksum
-;HudForce:       DB 1
+;HudForce:       DB 1        ; adapter convention only (example
+;                            ; ports force HUD redraw with it);
+;                            ; not referenced by the engine
 ;StateSum:       DW 0
 ;PrevStateSum:   DW $FFFF
 ;IsoCostUnits:   DW 0        ; renderer cost for delay hook
@@ -75,12 +80,14 @@
 ;CacheDst:       DW 0
 ;DestBase:       DW $4000    ; pattern/screen destination bitmap
 ;DestAttr:       DW $5800    ; pattern/screen destination attributes
-;PatPtr:         DW 0
-;PatLeft/PatTop/PatRows/PatMode/PatRow: DB 0
+;PatPtr:         DW 0        ; PatternBlit inputs (if included):
+;PatLeft/PatTop/PatRows/PatRow: DB 0
+;PatMode:        DB 0        ; 0 = fast OR, nonzero = slow clear-only
 ;PatDest:        DW 0
-;SprByte0/SprByte1: DB 0     ; sprite cache row bytes (plus any
-;SprSrcPtr:      DW 0        ; sprite source pointer scratch
-;                            ; SprByte*/SprMask* your cache uses)
+;SprByte0/SprByte1: DB 0     ; sprite cache/pattern row bytes
+;SprSrcPtr:      DW 0        ; DrawSprite cache source pointer
+;                            ; (plus any SprMask* your own
+;                            ; adapter cache code uses)
 ;RectRow:        DB 0
 ;AnyChanged:     DB 0
 ;BestDepth:      DB 0
@@ -92,7 +99,8 @@
 ; SceneDrawHook: build the static background buffer (RLE stream
 ;   in HL + EngineDecompress for the $B000/$C800/$CB00 layout,
 ;   or runtime-built), copy BG_BMP/BG_ATTR to screen, clear OBJ_PREV,
-;   ObjPrevCount=ObjCurCount=0, ForceDynamic=1, HudForce=1.
+;   ObjPrevCount=ObjCurCount=0, ForceDynamic=1 (and HudForce=1
+;   if your adapter uses that convention).
 ; FrameHook: CALL RenderDynamic, then jump to host delay/sound code.
 ; DelayHook: BC = host delay count; subtract (IsoCostUnits);
 ;   RET immediately if <= 0, else jump to host delay loop.

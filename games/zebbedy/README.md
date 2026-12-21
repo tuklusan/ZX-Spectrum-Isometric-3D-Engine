@@ -207,6 +207,14 @@ SHA-256 `8ebe2f754fe646a5cfedb8d2dc81cdddf85e4ebb65fb85eb3a0ff803661a8eaa`
   harness with the original 48K ROM. Fuse visual check was
   attempted but autoload/key injection failed in this
   environment.
+* Intro centring exception: unlike the standard in
+  `../../AGENTS.md`, several shipped intro lines are not
+  exactly centred (e.g. the title at column 10 for a
+  10-character line, "Peter Li" at column 10 for 8
+  characters). The tape is deliberately left unchanged —
+  recentring would change its hash — so this port is a
+  documented exception to the centred-intro standard until
+  a future delivery chooses to fix it.
 * Known visual defect (found during the UFO port, not yet
   fixed here): the terrace pattern `TerracePat0` is missing
   one phase-4 row (37 of 40 bytes), which shifts phase-4

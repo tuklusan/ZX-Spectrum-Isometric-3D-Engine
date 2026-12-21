@@ -1,5 +1,5 @@
 ; Zebbedy isometric renderer: generic engine + Zebbedy adapter.
-; See doc/API.md for the reusable engine contract.  No engine files
+; See ../../doc/API.md (from games/zebbedy/) for the engine contract.  No engine files
 ; are modified for this port.
         INCLUDE "adapter/zebbedy_config.asm"
         INCLUDE "adapter/zebbedy_hooks.asm"

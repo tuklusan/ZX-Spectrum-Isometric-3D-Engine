@@ -54,7 +54,8 @@ OBJ_CUR     EQU $DF00
 SHADOW_BMP  EQU $8000
 SHADOW_ATTR EQU $9800
 
-; Generic engine configuration (see ../../doc/API.md).  Objects are
+; Generic engine configuration (see ../../doc/API.md from
+; games/ufo/).  Objects are
 ; fed at (col+2,row+2) so the playfield sits below the HUD row;
 ; projection origin is the standard 124/26 (objects offset +2).
 ISO_MAX_OBJECTS   EQU 12

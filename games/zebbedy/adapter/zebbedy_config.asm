@@ -53,7 +53,7 @@ OBJ_CUR     EQU $DF00
 SHADOW_BMP  EQU $8000
 SHADOW_ATTR EQU $9800
 
-; Generic engine configuration (see doc/API.md)
+; Generic engine configuration (see ../../doc/API.md from games/zebbedy/)
 ISO_MAX_OBJECTS   EQU 8
 ISO_OBJECT_SIZE   EQU 16
 ISO_SPRITE_CACHE  EQU $E000
