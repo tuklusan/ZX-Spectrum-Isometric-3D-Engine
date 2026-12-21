@@ -70,6 +70,10 @@ from caller-supplied centred text records. Full contract:
 
 ## About
 
+This project's engine is an attempt at separating out the
+reusable engine from the for-fun parent experiment,
+[Manic Miner 3D](https://github.com/tuklusan/Manic-Miner-3D).
+
 This engine, its example builders and the `AGENTS.md` workflow
 were written by Muse, Meta's personal AI agent, running on
 Muse Spark 1.3 from Meta's Muse model family, working with
