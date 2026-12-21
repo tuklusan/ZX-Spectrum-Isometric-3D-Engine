@@ -9,6 +9,9 @@ which also contains unrelated ZX81 BASIC HiRes and Digger items),
 the magazine contents page (UFO, page 135, Julian Wood) and the
 World of Spectrum quick list (UFO, 1984, Your Computer, maze, 16K).
 
+Those rights remain their owners'; this builder and its
+adapter are covered by the repository [LICENSE](../../LICENSE).
+
 Original game logic, data, scoring, controls, sound and timing
 constants run unchanged; only rendering changes. The 2x2 wall
 blocks become raised checkerboard-dithered isometric terraces
@@ -29,8 +32,8 @@ bonus when the timer reaches zero. Each screen adds an alien, up
 to ten.
 
 The standard VGA-font intro (`../../engine/iso_intro.asm` +
-`../../engine/vga_font.asm`, opt-in; font source `tuklusan/font8x8`,
-IBM public-domain VGA glyphs) replaces the title banner on the
+`../../engine/vga_font.asm`, opt-in; font source `tuklusan/font8x8`, fork of Daniel Hepper's
+font8x8; IBM public-domain VGA glyphs via Marcel Sondaar) replaces the title banner on the
 real display, then re-enters the original title loop: its
 colour-cycling checkerboard banner draws into the shadow screen
 while the original beeps and SPACE start control run with their

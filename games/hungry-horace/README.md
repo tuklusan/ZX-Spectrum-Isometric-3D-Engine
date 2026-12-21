@@ -1,5 +1,10 @@
 # Hungry Horace — faithful isometric 48K port
 
+Original game by William Tang, (c) 1982 Beam Software,
+published by Psion. Those rights remain their owners'; this
+builder and its adapter are covered by the repository
+[LICENSE](../../LICENSE).
+
 This is not a remake or an inspired-by game. The original 1982 Hungry
 Horace code supplied by Supratim runs at its original addresses and
 makes every gameplay decision: the four parks, Horace, guards and their

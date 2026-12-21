@@ -103,7 +103,8 @@ credits intact and add any tool you introduce in the same form.
 - VGA 8x8 font glyphs: IBM public-domain fonts via
   Marcel Sondaar / font8x8 (Daniel Hepper), as in
   `tuklusan/font8x8` — public domain, attributed in
-  `engine/vga_font.asm`.
+  `engine/vga_font.asm` and
+  `games/hungry-horace/adapter/hungry_horace_font.asm`.
 - GNU Make and GCC (GNU Project, GPL), Python 3 (Python
   Software Foundation License), Clang/LLVM, Git, Homebrew
   and Xvfb — used as build/environment tools only; no code
@@ -323,7 +324,10 @@ alternate-frame rendering — in that order, re-measuring each time.
   `src/`, `adapter/`, `tools/`, `build/` (README only; binaries
   delivered as files, not committed), `README.md` documenting
   analysis, patches, memory map, controls, timing/audit results,
-  known limitations, credits and font attribution.
+  known limitations, original-game credits, a statement that
+  those rights remain their owners' and the builder/adapter is
+  covered by the repository `LICENSE`, and font attribution.
+  Preserve `LICENSE` and its scope in any copy/fork.
 - Work in the user's own copy/fork of this repository. Update
   its `GITHUB.md` contents/hash list, the root `README.md`
   example-builder list if it changed, and docs if the engine

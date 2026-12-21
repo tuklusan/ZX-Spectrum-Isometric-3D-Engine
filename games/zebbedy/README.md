@@ -8,6 +8,9 @@ magazine listing text supplied with the tape, Spectrum Computing
 (release 1984/May, type-in from *Your Computer* v.4 #5) and the
 Sinclair Library catalogue (Vincent Li and Peter Li, p.156).
 
+Those rights remain their owners'; this builder and its
+adapter are covered by the repository [LICENSE](../../LICENSE).
+
 Original game logic, data, scoring, controls, sound and timing
 constants run unchanged; only rendering changes. The seven
 platform rows become raised checkerboard-dithered isometric
@@ -24,7 +27,8 @@ next stage for ringing the bell at the top. The original has
 no title screen, attract mode or title music (it autostarts
 straight into the game), so the standard VGA-font intro
 (`../../engine/iso_intro.asm` + `../../engine/vga_font.asm`, opt-in; font
-source `tuklusan/font8x8`, IBM public-domain VGA glyphs) waits
+source `tuklusan/font8x8`, fork of Daniel Hepper's font8x8;
+IBM public-domain VGA glyphs via Marcel Sondaar) waits
 for a press-any-key, then the original setup runs.
 
 ## How it works
