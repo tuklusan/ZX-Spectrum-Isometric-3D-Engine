@@ -31,12 +31,7 @@ Zebbedy and UFO) — no game tapes are included; you supply your own.
    (needed for verification; this repository includes no
    ROM). Tile- or grid-based 2D games with a map and
    well-defined sprites work best; standard-speed `.tap` and
-   `.tzx` images are accepted for conversion. The three
-   example builders in `games/` need their exact original
-   tapes (see each `games/*/README.md`): Hungry Horace
-   `.tap`/`.tzx`, UFO `.tap`/`.tzx` to build and `.tap` to
-   audit, Zebbedy `.tap` only — and Zebbedy's original itself
-   loads a block at `$FF58`, so it needs a 48K machine.
+   `.tzx` images are accepted for conversion.
 3. Enter a prompt like:
 
    > Clone https://github.com/tuklusan/ZX-Spectrum-Isometric-3D-Engine,
@@ -67,7 +62,7 @@ from the static isometric background buffer (pre-rendered
 offline or built at runtime), and redraws changed and
 overlapping 16x16 sprites in depth order, masked-OR over the
 background. `EngineDecompress` unpacks RLE backgrounds for
-the contiguous Hungry Horace buffer layout, `BuildSpriteCache`
+the engine's contiguous buffer layout, `BuildSpriteCache`
 pre-shifts sprites, and the optional-include `IsoIntroDraw`
 helper (with `vga_font.asm`) draws the standard credit intro
 from caller-supplied centred text records. Full contract:

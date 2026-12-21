@@ -192,8 +192,9 @@ Toolchain.
 
 Build inputs not in this repo (distribution constraints):
 `analysis/code.bin`, `analysis/screen.scr` and generated
-`src/backgrounds.bin`. Supply your own original Hungry Horace
-tape and the builder extracts/generates them:
+`src/backgrounds.bin`. Supply your own exact original Hungry
+Horace tape (standard-speed `.tap` or `.tzx`; block sizes and
+checksums are verified) and the builder extracts/generates them:
 
 ```sh
 cd games/hungry-horace
