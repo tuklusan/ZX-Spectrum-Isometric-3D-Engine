@@ -1,5 +1,7 @@
 # ZX Spectrum Isometric 3D Engine
 
+![Hungry Horace gameplay side by side: original 2D on the left, isometric 3D conversion on the right, across all four parks](screenshots/hungry-horace-hero.gif)
+
 A reusable isometric 3D engine for the ZX Spectrum. Point an AI
 coding agent at this repository with a 16K-era ZX Spectrum game,
 and it will attempt to convert it to an isometric 3D

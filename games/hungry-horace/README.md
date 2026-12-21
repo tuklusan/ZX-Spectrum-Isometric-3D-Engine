@@ -1,5 +1,7 @@
 # Hungry Horace — faithful isometric 48K port
 
+![Hungry Horace gameplay side by side: original 2D on the left, isometric 3D conversion on the right, across all four parks](../../screenshots/hungry-horace-hero.gif)
+
 Original game by William Tang, (c) 1982 Beam Software,
 published by Psion. Those rights remain their owners'; this
 builder and its adapter are covered by the repository
