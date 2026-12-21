@@ -23,8 +23,9 @@
 ;     and the pulsing energy block are the original 8x8 UDG bitmaps
 ;     scaled x2 and billboarded over them.  East (+x) is screen
 ;     down-right, south (+y) is screen down-left.
-;   * No engine/ files are changed for this port (Hungry Horace and
-;     Zebbedy keep their existing code paths and hashes).
+;   * No engine code is changed for this port (Hungry Horace and
+;     Zebbedy were rebuilt/re-audited after their own 2026-12-21
+;     adapter fixes; see their READMEs for current hashes).
 ;
 ; Memory map:
 ;   $4000-$57FF real bitmap          $5800-$5AFF real attributes

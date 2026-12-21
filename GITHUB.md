@@ -11,7 +11,6 @@ tapes the builder supplies.
 Contents: generic isometric engine, Hungry Horace 3D
 reference port, Zebbedy 3D port, UFO 3D port, plus `AGENTS.md`
 conversion workflow. Expected delivery-tape SHA-256:
-Hungry Horace `hungry-horace-isometric-48k.tap` `182d00dd...`
-(2026-12-21, lunch dead-code fix); Zebbedy
-`zebbedy-isometric-48k.tap` `5377aab6...` and UFO
-`ufo-isometric-48k.tap` `9f989406...` (both 2026-12-20).
+Hungry Horace `hungry-horace-isometric-48k.tap` `05535f0a...`,
+Zebbedy `zebbedy-isometric-48k.tap` `db857d36...` and UFO
+`ufo-isometric-48k.tap` `024caac5...` (all 2026-12-21).

@@ -17,7 +17,7 @@
 ; lives are read from the original variables; sprites are the original
 ; 16x16 bitmaps, billboarded into the isometric park.
 ;
-; Memory: renderer $9B00-$AF20, background bitmap $B000, background
+; Memory: renderer $9B00-$AF1D, background bitmap $B000, background
 ; attributes $C800, tile state $CB00, object lists $CE00/$CF00,
 ; sprite cache $D000, compressed park backgrounds $D800-$F9C8,
 ; intro credit text $F9C9-$FACF, VGA 8x8 font $FAD0-$FDCF,

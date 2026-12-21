@@ -97,16 +97,24 @@ def main():
     src = Path(sys.argv[1])
     data = src.read_bytes()
     blocks = tzx_blocks(data) if data[:8] == b"ZXTape!\x1a" else tap_blocks(data)
-    # BASIC "UFO" (469) + CODE "c" 24500,1663
+    # BASIC "UFO" (469, autostart field 0, program length 433) +
+    # CODE "c" 24500,1663.  Full 10-byte header names and every
+    # header word (length, autostart/load address, program
+    # length/32768) are asserted.
     assert len(blocks) == 4, len(blocks)
     basic_hdr = blocks[0]
-    assert basic_hdr[0] == 0 and basic_hdr[1:11].strip() == b"UFO", basic_hdr[:12]
-    assert struct.unpack("<H", basic_hdr[11:13])[0] == 469
+    assert len(basic_hdr) == 17, basic_hdr
+    assert basic_hdr[0] == 0 and basic_hdr[1:11] == b"UFO       ", basic_hdr[:12]
+    basic_len, autostart, prog_len = struct.unpack("<HHH", basic_hdr[11:17])
+    assert (basic_len, autostart, prog_len) == (469, 0, 433), (
+        basic_len, autostart, prog_len)
     assert len(blocks[1]) == 469
     hdr = blocks[2]
-    assert hdr[0] == 3 and hdr[1:2] == b"c", hdr[:12]
-    length, start = struct.unpack("<HH", hdr[11:15])
-    assert (length, start) == (CODE_LEN, CODE_BASE), (length, start)
+    assert len(hdr) == 17, hdr
+    assert hdr[0] == 3 and hdr[1:11] == b"c         ", hdr[:12]
+    length, start, code_p2 = struct.unpack("<HHH", hdr[11:17])
+    assert (length, start, code_p2) == (CODE_LEN, CODE_BASE, 32768), (
+        length, start, code_p2)
     code = bytearray(blocks[3])
     assert len(code) == CODE_LEN
     syms = symbols()

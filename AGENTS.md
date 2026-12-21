@@ -328,7 +328,9 @@ alternate-frame rendering — in that order, re-measuring each time.
    baseline for that ROM (Hungry Horace README: current build
    43/48 with the supplied original 48K ROM this workflow
    mandates, 43/48 with the OpenSE ROM, with different diff
-   sets) — a changed count under
+   sets; the audit script exits 0 only on an exact match with
+   the documented baseline for the ROM used, identified by ROM
+   SHA-256, and 1 on any other result) — a changed count under
    the same ROM is a regression, a different count under a
    different ROM is not, by itself. From a fresh clone HH first
    needs its original tape supplied:

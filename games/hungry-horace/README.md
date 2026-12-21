@@ -83,8 +83,8 @@ redistribute it or the extracted original data.
   `$9800`, while the title screen's real bitmap address still maps to
   real attributes `$5800`
 - Greyscale attribute constants: title clear `$6024` `$3F -> $38`;
-  caught/game-over colour-cycle masks at `$675F $67F7` become
-  `AND 0`, and their `OR $38` operands at `$6761 $67F9` become
+  caught/game-over colour-cycle masks at `$675F $67F7`
+  (`AND $07`, asserted by the builder) become `AND 0`, and their `OR $38` operands at `$6761 $67F9` become
   `OR $B8` (black/grey flash). The title colour cycle itself is
   skipped by the intro hook above
 
@@ -99,7 +99,7 @@ constants are changed.
 - `$4000-$57FF` real bitmap, `$5800-$5AFF` real attributes
 - `$5FB5-$7FFF` original code/data/variables, entry `$6000`
 - `$8000-$97FF` shadow bitmap, `$9800-$9AFF` shadow attributes
-- `$9B00-$AF20` isometric renderer code/data (free gap `$AF21-$AFFF`, 223 bytes)
+- `$9B00-$AF1D` isometric renderer code/data (free gap `$AF1E-$AFFF`, 226 bytes)
 - `$B000-$C7FF` static isometric background bitmap
 - `$C800-$CAFF` static isometric background attributes
 - `$CB00-$CDFF` renderer tile-state copy of the current park
@@ -111,7 +111,7 @@ constants are changed.
 - `$FAD0-$FDCF` VGA 8x8 intro font (ASCII 32-127, 768 bytes;
   tuklusan/font8x8, IBM public domain VGA glyphs, bit-reversed)
 - `$FDD0-$FFFF` free (560 bytes, largest contiguous free block;
-  ~1,135 bytes total including buffer slack)
+  ~1,138 bytes total including buffer slack)
 
 ## Timing and audit (2026-12-12, pre-intro build)
 
@@ -187,8 +187,10 @@ over, extra life, hi-score, speed loopback including minimum speed,
 and 2,000-loop scripted play/demo; 46/48 matched exactly on
 headline state on that pre-intro build. That is not the current
 build's result under either ROM. Current build (VGA-font intro
-plus the 2026-12-21 lunch dead-code fix, tape SHA-256 in Status
-below), re-run 2026-12-21 (twice, stable) with
+plus the 2026-12-21 lunch dead-code fix and the 2026-12-21
+`IsoDelay` exact-arithmetic, exit-arrow phase-4 pattern and
+`ObjCurCount` fixes, tape SHA-256 in Status below), re-run
+2026-12-21 (twice, stable) with
 `make analysis/orig_harness` then
 `ROM=/path/to/48.rom python3 tools/audit_visual_behavior.py`:
 **43/48 with the supplied original 48K ROM** (the ROM
@@ -207,7 +209,12 @@ classes: `caught` is a sound-mask difference from T-key frame
 alignment, and `guard-release-2600`/`long-play-2000`/
 `long-demo-2000` are long-run guard-RNG divergence. Always
 name the ROM when quoting this audit; the two ROMs give the
-same count with different diff sets. Visual checks: all four
+same count with different diff sets. The audit script exits 0
+only when the diff set exactly matches the documented 43/48
+baseline for the ROM used (identified by the ROM file's
+SHA-256); any unexpected diff, missing expected diff,
+different scenario count or unrecognised ROM exits 1, so a
+regression cannot pass silently. Visual checks: all four
 parks, demo/play/panic/lunch/caught/game-over scenes inspected,
 including the dropped lunch visible in the park-1 lunch-drop
 screenshot; the audit script itself asserts greyscale real
@@ -236,7 +243,8 @@ block's checksum (self-consistency) and matches the two CODE
 blocks by header type, length and load address only (block
 names are not checked), and `tools/make_patched.py` asserts the
 original screen-destination operands and greyscale constants
-it overwrites, but not the hook call sites' original operands
+it overwrites (including the `$07` AND colour-mask operands at
+`$675F`/`$67F7`), but not the hook call sites' original operands
 or the rest of the code. A different revision with the same
 block layout and those operands would therefore still be
 patched; the expected tape hash in Status below is only
@@ -308,9 +316,10 @@ instead of flashing black/white against the game sound writes.
 
 Building from the original tape as above produces
 `hungry-horace-isometric-48k.tap` with SHA-256
-`182d00dddc2b97c305deee61ca0de99badc0a0ee768b6d4e2a4cda992fc67031`
-(VGA-font credit intro, BORDCR border fix, 2026-12-21 lunch
-dead-code fix). The tape is not in
+`05535f0a537967d15ee072b2e85c6974e0ceb6491f4ae1d69d25d21a234a0d78`
+(40,658 bytes; VGA-font credit intro, BORDCR border fix,
+2026-12-21 lunch dead-code fix, exact `IsoDelay` arithmetic,
+exit-arrow phase-4 pattern and `ObjCurCount` fixes). The tape is not in
 this repo. Known limitations: isometric view smaller than 2D,
 greyscale only, no true foreground occlusion. To convert
 another game, follow `../../AGENTS.md`.

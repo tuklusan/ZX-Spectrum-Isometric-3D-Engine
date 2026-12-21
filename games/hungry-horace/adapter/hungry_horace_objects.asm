@@ -5,6 +5,8 @@ BuildObjects:
         LD BC,111
         LD (HL),0
         LDIR
+        LD A,ISO_MAX_OBJECTS
+        LD (ObjCurCount),A
         ; bell
         LD HL,(V_BELL_POS)
         LD A,H

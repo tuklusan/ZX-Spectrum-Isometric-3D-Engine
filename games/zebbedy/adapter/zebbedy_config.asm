@@ -16,8 +16,9 @@
 ;   * This adapter reads the original BASIC variables and shadow
 ;     screen, feeds objects/tile changes to the generic engine, which
 ;     paints the real display greyscale isometric.
-;   * No engine/ files are changed for this port (Hungry Horace
-;     protection: its code path and hash are untouched).
+;   * No engine code is changed for this port (Hungry Horace
+;     protection: rebuilt and re-audited after its own 2026-12-21
+;     adapter fixes; see its README for the current hash).
 ;
 ; Memory map:
 ;   $4000-$57FF real bitmap, $5800-$5AFF real attributes
@@ -26,8 +27,8 @@
 ;   $7F80-$7FFF original UDG-animation scratch (16K addresses; on 48K
 ;               it writes empty RAM and is preserved as-is)
 ;   $8000-$97FF shadow bitmap, $9800-$9AFF shadow attributes
-;   $9B00-$B7A2 this renderer (7,331 bytes: code, patterns, intro, font)
-;   $B7A3-$BFFF free gap (2,141 bytes)
+;   $9B00-$B7B3 this renderer (7,348 bytes: code, patterns, intro, font)
+;   $B7B4-$BFFF free gap (2,124 bytes)
 ;   $C000-$D7FF isometric background bitmap
 ;   $D800-$DAFF isometric background attributes
 ;   $DB00-$DDFF tile-state area (engine layout; hole masks in data)

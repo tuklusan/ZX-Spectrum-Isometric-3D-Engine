@@ -69,34 +69,30 @@ IsoCaught:
         JP $6832                ; original Horace draw into shadow
 
 ; IsoDelay: replacement call for original delay loop at $69CC.
-; BC = delay count. Subtract renderer cost (in delay-loop units).
+; BC = delay count. Subtract renderer cost (in delay-loop units):
+; BC = delay - cost exactly (including differences that are a
+; multiple of 256); if cost >= delay no delay remains.
 IsoDelay:
         PUSH HL
         LD HL,(IsoCostUnits)
-        LD A,H
-        OR L
-        JR Z,IDDone
-        XOR A
-        SBC HL,BC               ; HL = cost - delay
-        JR NC,IDZero            ; cost >= delay: no delay left
-        LD A,L
-        NEG
+        LD A,C
+        SUB L
         LD C,A
-        LD A,H
-        CPL
-        LD B,A
-        INC BC                  ; BC = delay - cost
-        JR IDDone
+        LD A,B
+        SBC A,H
+        LD B,A                  ; BC = delay - cost, carry if cost > delay
+        JR C,IDZero
+        OR C                    ; A = B; zero iff BC = 0 (cost = delay)
+        JR Z,IDZero
+        LD HL,0
+        LD (IsoCostUnits),HL
+        POP HL
+        JP $6B0C                ; original delay loop
 IDZero:
         LD HL,0
         LD (IsoCostUnits),HL
         POP HL
         RET                     ; no delay left (BC=0 would wrap)
-IDDone:
-        LD HL,0
-        LD (IsoCostUnits),HL
-        POP HL
-        JP $6B0C                ; original delay loop
 
 
 ; Adapter callback: cache converted lunch sprites after main table

@@ -188,6 +188,8 @@ ClearSceneState:
         LD (HL),A
         LDIR
         XOR A
+        LD (ObjCurCount),A
+        LD (ObjPrevCount),A
         LD (ShRow),A
         LD (ShCol),A
         LD (ShCtrl),A
@@ -240,6 +242,8 @@ FrameHook:
         LD BC,768
         LDIR
         XOR A
+        LD (ObjCurCount),A
+        LD (ObjPrevCount),A
         LD (BgDirty),A
         LD (BeamPrevL),A
         LD (BeamPrevR),A

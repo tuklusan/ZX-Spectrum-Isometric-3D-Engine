@@ -78,14 +78,18 @@ mirroring the Hungry Horace shadow-screen method:
 * Renderer cost is charged against the original 5121-iteration
   delay loop (engine `IsoCostUnits` plus an adapter allowance
   scaled by the number of changed objects), preserving the
-  original loop period. **No `engine/` files were changed** for
-  this port; Hungry Horace and Zebbedy keep their existing code
-  paths and hashes.
+  original loop period. **No engine code was changed** for
+  this port (the 2026-12-21 `SortPasses` fix is
+  documentation/template only); Hungry Horace and Zebbedy were
+  rebuilt and re-audited after their own 2026-12-21 adapter
+  fixes (see their READMEs for current hashes).
 
 `tools/make_patched.py` regenerates the patched code from the
 user-supplied original tape (.tap or .tzx), verifies every tape
-block checksum, asserts the BASIC (`UFO`, 469 bytes) and code
-(`c`, 24500,1663) block headers and every patched byte. Original
+block checksum, asserts the full BASIC and code block headers
+(full 10-byte names `UFO`/`c` space-padded; BASIC 469 bytes,
+autostart field 0, program length 433; code 24500,1663 with
+header word 32768) and every patched byte. Original
 and delivery tapes are never committed.
 
 ## Memory map
@@ -98,8 +102,8 @@ $5FB4-$6632 original UFO code (17 rendering patches only;
 24500 + 1663 - 1 = $6632)
 $6633-$7FFF free (6,605 bytes, largest contiguous block)
 $8000-$97FF shadow bitmap        $9800-$9AFF shadow attributes
-$9B00-$AD87 renderer (4,744 bytes: code, patterns, intro, font)
-$AD88-$BFFF free (4,728 bytes)
+$9B00-$AD8A renderer (4,747 bytes: code, patterns, intro, font)
+$AD8B-$BFFF free (4,725 bytes)
 $C000-$D7FF isometric background bitmap
 $D800-$DAFF background attributes
 $DB00-$DDFF tile-state area (engine layout, unused by adapter)
@@ -109,8 +113,8 @@ $E800-$E8DF sprite table built at setup from the original UDGs
 $E8E0-$FFFF free (5,920 bytes)
 ```
 
-Total free in the three gaps above: 17,253 bytes
-(6,605 + 4,728 + 5,920).
+Total free in the three gaps above: 17,250 bytes
+(6,605 + 4,725 + 5,920).
 
 ## Build
 
@@ -135,11 +139,11 @@ checksums and layout asserted); it accepts `.tap` and standard-speed
 `.tzx`, but the paired audit (`make test`) parses TAP blocks,
 so audit with the `.tap` form (2,182 bytes, SHA-256
 `88226d21485d335d4cb3f5e0ed8f7bccf5699646b0c3a944796420780c236611`).
-Building produces `build/ufo-isometric-48k.tap`, 6,552 bytes,
-SHA-256 `9f989406ed2bf7d13a81c3a4ab81fad54f552e3b91fcdb656c3e0336d32b7a60`.
+Building produces `build/ufo-isometric-48k.tap`, 6,555 bytes,
+SHA-256 `024caac548428226e4097d93eaad85f73e4385faf1bcb20e081cc25a87a9d6f3`.
 The tape is not in this repo.
 
-## Acceptance results (2026-12-20)
+## Acceptance results (2026-12-20; re-run 2026-12-21 after the scene-count fix, 14/14 again)
 
 Paired audit (`tools/audit.py`, headless libz80ex harness with
 the original 48K ROM, equal player-step counts by key-read
@@ -176,13 +180,15 @@ where five aliens move; controls are sampled once per step
 exactly as the original and the game remains human-playable at
 close to the original pace.
 
-Hungry Horace protection: no engine files changed for this
-port; HH rebuilt from clean (its current TAP, after the
-2026-12-21 lunch dead-code fix in its own adapter, is
-SHA-256 `182d00dddc2b97c305deee61ca0de99badc0a0ee768b6d4e2a4cda992fc67031`,
-40,658 bytes). Zebbedy likewise rebuilt identical,
-SHA-256 `5377aab624034309981adb60009ca741c2b9f59c3b8d341f3fb825f0fe7ed78f`
-(11,591 bytes).
+Hungry Horace protection: no engine code changed for this
+port (the 2026-12-21 `SortPasses` fix is documentation/template
+only); HH rebuilt from clean and its audit re-run at the
+documented 43/48 baseline under both ROMs (its current TAP,
+after the 2026-12-21 lunch, `IsoDelay`, exit-pattern and
+`ObjCurCount` fixes in its own adapter, is SHA-256 `05535f0a537967d15ee072b2e85c6974e0ceb6491f4ae1d69d25d21a234a0d78`,
+40,658 bytes). Zebbedy likewise rebuilt and re-audited 12/12
+after its `ObjCurCount`/scene-count fix, SHA-256 `db857d368fba27b1cb95886f580ae3b565bf61a017038cb92eee50685a614b85`
+(11,608 bytes).
 
 ## Known limitations / caveats
 
@@ -207,6 +213,7 @@ SHA-256 `5377aab624034309981adb60009ca741c2b9f59c3b8d341f3fb825f0fe7ed78f`
   was missing one phase-4 row in `TerracePat0` (37 of 40
   bytes), which shifted phase-4 terrace bottoms up a row and
   left stray checker pixels. This port's copy is corrected;
-  Zebbedy itself was not changed (its tape hash above is
-  unchanged) and may want the same one-row fix in a separate
-  delivery.
+  Zebbedy itself was not changed for that pattern (its current
+  tape hash above reflects only the later 2026-12-21
+  `ObjCurCount`/scene-count fix) and may want the same one-row
+  fix in a separate delivery.

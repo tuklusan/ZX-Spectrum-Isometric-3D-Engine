@@ -96,7 +96,10 @@
 ;BestDepth:      DB 0
 ;BestObj:        DW 0
 ;TmpPtr:         DW 0
-;SortPasses:     DB 0        ; SortObjects scratch, if used
+;SortPasses:     DB 0        ; required if iso_objects_sprites.asm
+;                            ; is included (it always assembles
+;                            ; SortObjects, which references it),
+;                            ; even if SortObjects is never called
 
 ; --- Required adapter hooks ---------------------------------------------------
 ; SceneDrawHook: build the static background buffer (RLE stream

@@ -45,6 +45,8 @@ BuildObjects:
         LD BC,127
         LD (HL),0
         LDIR
+        LD A,ISO_MAX_OBJECTS
+        LD (ObjCurCount),A
         LD A,$38
         LD (AddAttr),A
         ; bell + hammer at (0,0); strike glyph if shadow attr bright

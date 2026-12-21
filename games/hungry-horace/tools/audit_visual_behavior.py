@@ -17,13 +17,37 @@ renderer lunch visibility (lunch-drop must show a visible type-1
 object in slot 1 with IsoLunchPos set; lunch-eat must clear it).
 Screenshots (analysis/vb-*.ppm) are written for manual inspection;
 this script does not itself inspect PPM pixels.
+
+Exit status: 0 only if the diff set is exactly the documented
+43/48 baseline for the ROM actually used (identified by the ROM
+file's SHA-256, see BASELINES below and the game README); any
+other result -- an unexpected diff, a missing expected diff
+(improvement), a different scenario count, or an unrecognised
+ROM -- exits 1, so a regression (or a baseline that needs
+updating) cannot pass silently.
 """
-import os, re, subprocess, sys
+import hashlib, os, re, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ROM = os.environ.get("ROM", "48.rom")
 RESULTS = []
+
+# Documented 43/48 baselines, keyed by ROM SHA-256.  The two ROMs
+# give the same count with different diff sets (timing/RNG class);
+# see games/hungry-horace/README.md "Verification".
+BASELINES = {
+    # Supplied original 48K ROM (the ROM AGENTS.md mandates).
+    "d55daa439b673b0e3f5897f99ac37ecb45f974d1862b4dadb85dec34af99cb42": (
+        "supplied original 48K ROM",
+        {"park2-bell", "guard-release-2600", "caught",
+         "long-play-2000", "long-demo-2000"}),
+    # OpenSE ROM.
+    "7038f98c22105a03d8416f213fab0b53a248405bbb7e351366f0a7158cae4815": (
+        "OpenSE ROM",
+        {"demo-500", "guard-release-2600", "caught",
+         "long-play-2000", "long-demo-2000"}),
+}
 
 def pos(x, y):
     return ((y & 0x18) << 8) | (((y & 7) << 5) | x)
@@ -211,6 +235,24 @@ def main():
         print(f'{status:4} {name}')
     bad = [n for n, s in RESULTS if s != 'PASS']
     print(f"{len(RESULTS)-len(bad)}/{len(RESULTS)} pass; diffs: {bad}")
+    try:
+        rom_sha = hashlib.sha256(Path(ROM).read_bytes()).hexdigest()
+    except OSError:
+        rom_sha = None
+    baseline = BASELINES.get(rom_sha)
+    if baseline is None:
+        print(f"ROM {ROM!r} (sha256 {rom_sha}) has no documented "
+              "baseline; exit 1")
+        return 1
+    rom_name, expected = baseline
+    if len(RESULTS) == 48 and set(bad) == expected:
+        print(f"diff set matches documented 43/48 baseline for "
+              f"{rom_name}; exit 0")
+        return 0
+    print(f"diff set does NOT match documented 43/48 baseline for "
+          f"{rom_name}: expected diffs {sorted(expected)}, "
+          f"got {sorted(bad)}; exit 1")
+    return 1
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

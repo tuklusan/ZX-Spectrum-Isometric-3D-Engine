@@ -13,7 +13,7 @@ FlowerPattern:
 ; direction of travel is screen down-right (+4,+2.5 per cell)
 ExitPattern:
         DB $C0,$00,$60,$00,$31,$00,$19,$80,$0F,$80,$07,$80,$03,$80
-        DB $00,$0C,$00,$00,$06,$00,$00,$03,$10,$00,$01,$98,$00,$00,$F8,$00,$00,$78,$00,$00,$38
+        DB $0C,$00,$00,$06,$00,$00,$03,$10,$00,$01,$98,$00,$00,$F8,$00,$00,$78,$00,$00,$38,$00
 ; Hedge patterns: isometric segment masks, mostly 8 px vertical
 ; thickness per occupied column (2-12 px at ends/corners),
 ; checkerboard dithered, top edge solid.

@@ -95,8 +95,8 @@ $5CCB-~$6B00 BASIC program/variables/workspace, stack < 32000
 $7D00-$7D9F original ZEBCODE (scroll operands -> shadow)
 $7F80-$7FFF original UDG-animation scratch (preserved, avoided)
 $8000-$97FF shadow bitmap        $9800-$9AFF shadow attributes
-$9B00-$B7A2 renderer (7,331 bytes: code, patterns, intro, font)
-$B7A3-$BFFF free (2,141 bytes)
+$9B00-$B7B3 renderer (7,348 bytes: code, patterns, intro, font)
+$B7B4-$BFFF free (2,124 bytes)
 $C000-$D7FF isometric background bitmap
 $D800-$DAFF background attributes
 $DB00-$DDFF tile-state area (engine layout)
@@ -107,7 +107,7 @@ $E940-$FF57 free (5,656 bytes, largest contiguous block)
 $FF58-$FFFF original UDGs (GRAPHICS)
 ```
 
-Total free in the two gaps: 7,797 bytes. Entry points called
+Total free in the two gaps: 7,780 bytes. Entry points called
 from patched BASIC by USR: 39680 intro+setup, 39683 frame,
 39686 clear scene, 39689/39692 SCREEN$ below, 39695/39698
 SCREEN$ above, 39701/39704/39707/39710 ATTR reads.
@@ -136,11 +136,11 @@ checksums, names, sizes and load addresses are asserted;
 at 65368 (`$FF58`), so the supplied original itself needs a
 48K machine to load, even though the game is a 16K-era
 type-in. Building produces `build/zebbedy-isometric-48k.tap`,
-11,591 bytes, SHA-256
-`5377aab624034309981adb60009ca741c2b9f59c3b8d341f3fb825f0fe7ed78f`.
+11,608 bytes, SHA-256
+`db857d368fba27b1cb95886f580ae3b565bf61a017038cb92eee50685a614b85`.
 The tape is not in this repo.
 
-## Acceptance results (2026-12-20)
+## Acceptance results (2026-12-20; re-run 2026-12-21 after the `ObjCurCount`/scene-count fix, 12/12 again)
 
 Paired audit (`tools/audit.py`, headless libz80ex harness,
 equal main-loop counts by scroll-routine entries, loop-aligned
@@ -168,12 +168,13 @@ headless harness, which boots the original 48K ROM.
 
 Timing (main-loop period, stage 1, no input, 60 loops):
 original median 514,012 T-states (6.80 fps); port median
-650,527 T-states (5.37 fps), mean 653,670, p95 661,130.
+650,547 T-states (5.37 fps), mean 653,780, p95 661,150
+(2026-12-21 re-measurement).
 The original BASIC loop has no delay loop to charge renderer
 cost against, so in stage 1 the port's loop period is about
-27% longer than the original's (650,527 vs 514,012 T-states),
+27% longer than the original's (650,547 vs 514,012 T-states),
 i.e. its frame rate is about 21% lower (5.37 vs 6.80 fps;
-stage 2: 4.40 -> 3.74 fps; stage 3: 3.28 -> 2.89 fps;
+stage 2: 4.40 -> 3.74 fps; stage 3: 3.28 -> 2.88 fps;
 stage 4: 3.03 -> 2.56 fps; death sequences dominate mean/p95
 in both). Controls are sampled once per loop exactly as the
 original, and the game remains human-playable at the
@@ -181,10 +182,12 @@ original's already leisurely pace, but it is not within the
 ~1% median target in `AGENTS.md`; that target assumes a host
 delay loop, which Zebbedy does not have.
 
-Hungry Horace protection: no engine files changed for this
-port; HH rebuilt from clean (its current TAP, after the
-2026-12-21 lunch dead-code fix in its own adapter, is
-SHA-256 `182d00dddc2b97c305deee61ca0de99badc0a0ee768b6d4e2a4cda992fc67031`,
+Hungry Horace protection: no engine code changed for this
+port (the 2026-12-21 `SortPasses` fix is documentation/template
+only); HH rebuilt from clean and its audit re-run at the
+documented 43/48 baseline under both ROMs (its current TAP,
+after the 2026-12-21 lunch, `IsoDelay`, exit-pattern and
+`ObjCurCount` fixes in its own adapter, is SHA-256 `05535f0a537967d15ee072b2e85c6974e0ceb6491f4ae1d69d25d21a234a0d78`,
 40,658 bytes).
 
 ## Known limitations / caveats

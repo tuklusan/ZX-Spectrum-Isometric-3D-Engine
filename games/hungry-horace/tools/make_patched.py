@@ -61,9 +61,9 @@ def main():
     # constants/masks below differ.
     patch(0x6024, bytes([0x38]), expect=bytes([0x3F]))  # title clear
     for and_addr, or_addr in ((0x675F, 0x6761), (0x67F7, 0x67F9)):
-        # AND colour mask -> AND 0 (original mask byte not asserted:
-        # only its position is relied on); OR $38 -> OR $B8 (flash)
-        patch(and_addr, bytes([0x00]))
+        # AND $07 colour mask -> AND 0; OR $38 -> OR $B8 (flash).
+        # The original AND mask operand ($07) is asserted.
+        patch(and_addr, bytes([0x00]), expect=bytes([0x07]))
         patch(or_addr, bytes([0xB8]), expect=bytes([0x38]))
 
     # Intro screen, two steps: replace flashing banner + title

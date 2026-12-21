@@ -190,7 +190,9 @@ Limits: `ISO_OBJECT_SIZE` must be 16 (strides are hardcoded),
 
 ## Adapter callbacks (adapter must provide)
 
-- `BuildObjects` — clear unused slots, then fill fixed object
+- `BuildObjects` — clear unused slots, set `ObjCurCount`
+  (the example ports set it to `ISO_MAX_OBJECTS`, the slot
+  count `RenderDynamic` scans), then fill fixed object
   slots from host game state (stable slot identity).
 - `UpdateTiles` — detect tile changes (eaten items, dropped items),
   redraw affected background cells, set `ForceDynamic` if needed.
@@ -211,7 +213,8 @@ Limits: `ISO_OBJECT_SIZE` must be 16 (strides are hardcoded),
 - Scene/level draw hook — build the static background buffer
   (pre-rendered RLE via `EngineDecompress` for the contiguous
   Hungry Horace layout, or built at runtime as Zebbedy/UFO
-  do), copy background to screen, reset object state, set
+  do), copy background to screen, reset object state
+  (`ObjPrevCount=ObjCurCount=0`, clear `OBJ_PREV`), set
   `ForceDynamic=1`.
 - Frame hook — call `RenderDynamic` once per host main-loop
   iteration, then run the host's original delay/sound code.
@@ -232,8 +235,11 @@ AddSprite` (AddObject inputs), `ObjCurCount/ObjPrevCount`,
 `DestBase/DestAttr`, `PatPtr/PatLeft/PatTop/PatRows/PatMode/
 PatRow/PatDest` (if `iso_pattern_screen.asm` is included),
 `SprByte0/SprByte1`, `SprSrcPtr`, `RectRow`, `AnyChanged`,
-`BestDepth/BestObj`, `TmpPtr`, and `SortPasses` (only if
-`SortObjects` is used). `HudForce` is not engine-required:
+`BestDepth/BestObj`, `TmpPtr`, and `SortPasses`.
+`SortPasses` is required whenever `iso_objects_sprites.asm`
+is included, because that file always assembles `SortObjects`
+(which references it), even if the adapter never calls
+`SortObjects`. `HudForce` is not engine-required:
 it is an adapter convention the example ports use to force a
 HUD redraw from their own `UpdateHud`; define it only if your
 adapter uses it.

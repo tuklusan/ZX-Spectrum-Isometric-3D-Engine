@@ -61,6 +61,7 @@ SceneHook:
         LD (HL),0
         LDIR
         XOR A
+        LD (ObjCurCount),A
         LD (ObjPrevCount),A
         LD (PrevEnergyKnown),A
         LD (IsoCostUnits),A
