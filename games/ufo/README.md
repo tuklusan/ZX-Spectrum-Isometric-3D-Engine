@@ -145,10 +145,11 @@ Paired audit (`tools/audit.py`, headless libz80ex harness with
 the original 48K ROM, equal player-step counts by key-read
 entries at $6276, loop-aligned scripted keys, forced RNG seed):
 **14/14 scenarios ok**, repeated fresh with zero defects.
-Scenarios: no-input, move right, right edge, left blocked, up
-corridor, up wall-blocked, down no-deposit, energy pickup
-level 5, time-up to
-level 2, level-5 aliens, 300-step long play. In strict
+Scenarios (all 14, by their `tools/audit.py` names): no-input,
+move-right, right-edge, left-blocked, up-corridor,
+up-wall-blocked, down-no-deposit, energy-pickup, kill-deposit,
+death, game-over, time-up-level2, level5-aliens and long-play
+(300 steps). In strict
 scenarios (all but game-over, whose shadow diff is
 reported-not-failed; see the audit docstring) the port shadow
 screen matches the original real screen byte-for-byte (bitmap

@@ -13,7 +13,10 @@
  *      SHOTS="loop@file.ppm;...", SHADOWPPM=file,
  *      POKE="loop:addr=value;..." (memory poke at loop entry),
  *      SEED=n (force FRAMES seed bytes at game entry $64CF, for
- *      deterministic paired runs; the original RNG reads them)
+ *      deterministic paired runs; the original RNG reads them),
+ *      PROFILE=1 (T-states per 256-byte page, dumped to
+ *      stderr near STOPLOOPS), TRACEPC=1 (register trace to
+ *      stderr each frame, PC/SP/loop line every 50 frames)
  */
 #include <stdio.h>
 #include <stdlib.h>

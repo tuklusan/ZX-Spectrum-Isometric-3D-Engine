@@ -1,6 +1,7 @@
 /* Run the original Hungry Horace code headlessly for analysis.
  * Usage: orig_harness rom screen.scr code.bin frames out.ppm [keyscript] [memdump]
- * keyscript frames are 50Hz frames: "5-8:Q;60-100:P" (Q Z I P ANY)
+ * keyscript frames are 50Hz frames: "5-8:Q;60-100:P"
+ * (keys: Q Z I P ANY T 1 3 4 8)
  */
 #include <stdio.h>
 #include <stdlib.h>

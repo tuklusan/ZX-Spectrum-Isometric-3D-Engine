@@ -8,10 +8,14 @@
  * screenshots.
  *
  * Usage: harness rom tap frames out.ppm [keys] [memdump]
- *   keys: "from-to:KEY;..." in 50Hz frames, KEY in 1,2,0,Y,N,ANY,ENTER
+ *   keys: "from-to:KEY;..." in 50Hz frames,
+ *         KEY in 1,2,0,Y,N,ANY,ENTER,SYM,P
  * Env: STOPLOOPS=n, LOOPKEYS="from-to:KEY;..." (by loop count),
  *      SHOTS="loop@file.ppm;...", SHADOWPPM=file,
- *      POKEVAR="loop:name=value;..." (BASIC variable poke at loop)
+ *      POKEVAR="loop:name=value;..." (BASIC variable poke at loop),
+ *      PROFILE=1 (T-states per 256-byte page, dumped to
+ *      stderr near STOPLOOPS), TRACEPC=1 (register trace to
+ *      stderr each frame, PC/SP/loop line every 50 frames)
  */
 #include <stdio.h>
 #include <stdlib.h>

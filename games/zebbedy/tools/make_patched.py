@@ -9,6 +9,8 @@ addresses), and writes to build/:
   zebcode-patched.bin  original ZEBCODE with scroll destinations
                        patched from real screen to shadow screen
   patches.txt          human-readable list of every change
+  basic-proglen.txt    modified BASIC program length (bytes,
+                       excluding variables; read by make_tap.py)
 
 Original logic, data, scoring, controls, sound and timing constants
 are unchanged.  Changes are rendering destinations/hooks only:

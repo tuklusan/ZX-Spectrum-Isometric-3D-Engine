@@ -197,8 +197,12 @@ DrawTerraceCell:                ; TmpCol/TmpRow, DestBase preset
         LD (BlitMode),A
         JP TerraceBlit
 
-; TerraceBlit: one terrace cell pattern (9x8), OR into DestBase.
-; (Same pattern/blit as the Zebbedy terraces.)
+; TerraceBlit: one terrace cell pattern (9x8) into DestBase;
+; BlitMode 0 = OR (draw), 1 = AND-NOT (erase, CPL pattern ANDed
+; with destination).  Blit copied from the Zebbedy terraces, but
+; the pattern here is corrected: TerracePat0 is the full 40 bytes
+; (8 phase-0 rows x 2 + 8 phase-4 rows x 3), where Zebbedy's
+; TerracePat0 is 37 bytes, missing one phase-4 row (see README).
 TerraceBlit:
         CALL CentreCalc
         LD A,(TmpSX)
