@@ -1,5 +1,7 @@
 # UFO 3D (isometric port, ZX Spectrum 48K)
 
+![UFO gameplay side by side: original 2D on the left, isometric 3D conversion on the right, across levels 1 to 5](../../screenshots/ufo-hero.gif)
+
 Faithful isometric 3D conversion of **UFO** by Julian Wood,
 (c) 1984 Julian Wood, published as a type-in in *Your Computer*,
 December 1984, pages 135-137. Credits verified from the tape title
@@ -188,7 +190,7 @@ after the 2026-12-21 lunch, `IsoDelay`, exit-pattern and
 `ObjCurCount` fixes in its own adapter, is SHA-256 `05535f0a537967d15ee072b2e85c6974e0ceb6491f4ae1d69d25d21a234a0d78`,
 40,658 bytes). Zebbedy likewise rebuilt and re-audited 12/12
 after its HUD-sync fix, SHA-256 `6188c811b58815054173e9c215eb587f660e215c1129de9bded32d80261fb0bd`
-(11,608 bytes).
+(11,605 bytes).
 
 ## Known limitations / caveats
 
@@ -215,5 +217,5 @@ after its HUD-sync fix, SHA-256 `6188c811b58815054173e9c215eb587f660e215c1129de9
   left stray checker pixels. This port's copy is corrected;
   Zebbedy itself was not changed for that pattern (its current
   tape hash above reflects only the later 2026-12-21
-  `ObjCurCount`/scene-count fix) and may want the same one-row
+  `ObjCurCount`/scene-count and HUD-sync fixes) and may want the same one-row
   fix in a separate delivery.

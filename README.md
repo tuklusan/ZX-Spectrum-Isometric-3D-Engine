@@ -66,6 +66,10 @@ pre-shifts sprites, and the optional `IsoIntroDraw` helper
 draws the standard credit intro from caller-supplied text
 records. Full contract: `doc/API.md`.
 
+![Zebbedy gameplay side by side: original 2D on the left, isometric 3D conversion on the right, across all four stages](screenshots/zebbedy-hero.gif)
+
+![UFO gameplay side by side: original 2D on the left, isometric 3D conversion on the right, across levels 1 to 5](screenshots/ufo-hero.gif)
+
 ## About
 
 This project's engine is an attempt at separating out the

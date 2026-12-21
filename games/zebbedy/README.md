@@ -1,5 +1,7 @@
 # Zebbedy 3D (isometric port, ZX Spectrum 48K)
 
+![Zebbedy gameplay side by side: original 2D on the left, isometric 3D conversion on the right, across all four stages](../../screenshots/zebbedy-hero.gif)
+
 Faithful isometric 3D conversion of **Zebbedy** by Vincent and
 Peter Li, (c) 1983 Vincent & Peter Li, published as a type-in in
 *Your Computer*, May 1984, page 156. Credits verified from the
