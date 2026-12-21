@@ -173,22 +173,35 @@ UpdateHud:
         LD A,(HudForce)
         OR A
         JR NZ,UHValues
-        LD HL,(V_SC)
-        LD DE,(PrevSc)
-        OR A
-        SBC HL,DE
-        JR NZ,UHValues
-        LD HL,(V_HI)
-        LD DE,(PrevHi)
-        OR A
-        SBC HL,DE
-        JR NZ,UHValues
-        LD A,(V_MEN)
-        LD B,A
-        LD A,(PrevMen)
-        CP B
-        JR NZ,UHValues
+        ; Compare the shadow HUD bitmap itself against the last
+        ; copied bytes (HudPrev), not sc/hi/men: BASIC prints the
+        ; HUD before that loop's scoring updates sc, so a
+        ; variable-change trigger copies stale digits and then
+        ; suppresses the corrected copy (displayed score lagged
+        ; one step).  Bitmap comparison catches the corrected
+        ; digits on the next frame.
+        LD HL,$90A0
+        LD IX,HudPrev
+        LD B,8
+UHCheckRow:
+        PUSH BC
+        PUSH HL
+        LD B,32
+UHCheckByte:
+        LD A,(HL)
+        CP (IX+0)
+        JR NZ,UHChanged
+        INC HL
+        INC IX
+        DJNZ UHCheckByte
+        POP HL
+        POP BC
+        INC H
+        DJNZ UHCheckRow
         JR UHGameOver
+UHChanged:
+        POP HL
+        POP BC
 UHValues:
         LD HL,(V_SC)
         LD (PrevSc),HL

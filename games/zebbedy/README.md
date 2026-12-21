@@ -95,8 +95,8 @@ $5CCB-~$6B00 BASIC program/variables/workspace, stack < 32000
 $7D00-$7D9F original ZEBCODE (scroll operands -> shadow)
 $7F80-$7FFF original UDG-animation scratch (preserved, avoided)
 $8000-$97FF shadow bitmap        $9800-$9AFF shadow attributes
-$9B00-$B7B3 renderer (7,348 bytes: code, patterns, intro, font)
-$B7B4-$BFFF free (2,124 bytes)
+$9B00-$B7B0 renderer (7,345 bytes: code, patterns, intro, font)
+$B7B1-$BFFF free (2,127 bytes)
 $C000-$D7FF isometric background bitmap
 $D800-$DAFF background attributes
 $DB00-$DDFF tile-state area (engine layout)
@@ -107,7 +107,7 @@ $E940-$FF57 free (5,656 bytes, largest contiguous block)
 $FF58-$FFFF original UDGs (GRAPHICS)
 ```
 
-Total free in the two gaps: 7,780 bytes. Entry points called
+Total free in the two gaps: 7,783 bytes. Entry points called
 from patched BASIC by USR: 39680 intro+setup, 39683 frame,
 39686 clear scene, 39689/39692 SCREEN$ below, 39695/39698
 SCREEN$ above, 39701/39704/39707/39710 ATTR reads.
@@ -136,11 +136,11 @@ checksums, names, sizes and load addresses are asserted;
 at 65368 (`$FF58`), so the supplied original itself needs a
 48K machine to load, even though the game is a 16K-era
 type-in. Building produces `build/zebbedy-isometric-48k.tap`,
-11,608 bytes, SHA-256
-`db857d368fba27b1cb95886f580ae3b565bf61a017038cb92eee50685a614b85`.
+11,605 bytes, SHA-256
+`6188c811b58815054173e9c215eb587f660e215c1129de9bded32d80261fb0bd`.
 The tape is not in this repo.
 
-## Acceptance results (2026-12-20; re-run 2026-12-21 after the `ObjCurCount`/scene-count fix, 12/12 again)
+## Acceptance results (2026-12-20; re-run 2026-12-21 after the HUD-sync fix, 12/12 again)
 
 Paired audit (`tools/audit.py`, headless libz80ex harness,
 equal main-loop counts by scroll-routine entries, loop-aligned
@@ -168,14 +168,14 @@ headless harness, which boots the original 48K ROM.
 
 Timing (main-loop period, stage 1, no input, 60 loops):
 original median 514,012 T-states (6.80 fps); port median
-650,547 T-states (5.37 fps), mean 653,780, p95 661,150
-(2026-12-21 re-measurement).
+682,989 T-states (5.12 fps), mean 686,550, p95 694,424
+(2026-12-21 re-measurement after the HUD-sync fix).
 The original BASIC loop has no delay loop to charge renderer
 cost against, so in stage 1 the port's loop period is about
-27% longer than the original's (650,547 vs 514,012 T-states),
-i.e. its frame rate is about 21% lower (5.37 vs 6.80 fps;
-stage 2: 4.40 -> 3.74 fps; stage 3: 3.28 -> 2.88 fps;
-stage 4: 3.03 -> 2.56 fps; death sequences dominate mean/p95
+33% longer than the original's (682,989 vs 514,012 T-states),
+i.e. its frame rate is about 25% lower (5.12 vs 6.80 fps;
+stage 2: 4.40 -> 3.61 fps; stage 3: 3.28 -> 2.81 fps;
+stage 4: 3.03 -> 2.50 fps; death sequences dominate mean/p95
 in both). Controls are sampled once per loop exactly as the
 original, and the game remains human-playable at the
 original's already leisurely pace, but it is not within the

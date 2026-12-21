@@ -187,7 +187,7 @@ documented 43/48 baseline under both ROMs (its current TAP,
 after the 2026-12-21 lunch, `IsoDelay`, exit-pattern and
 `ObjCurCount` fixes in its own adapter, is SHA-256 `05535f0a537967d15ee072b2e85c6974e0ceb6491f4ae1d69d25d21a234a0d78`,
 40,658 bytes). Zebbedy likewise rebuilt and re-audited 12/12
-after its `ObjCurCount`/scene-count fix, SHA-256 `db857d368fba27b1cb95886f580ae3b565bf61a017038cb92eee50685a614b85`
+after its HUD-sync fix, SHA-256 `6188c811b58815054173e9c215eb587f660e215c1129de9bded32d80261fb0bd`
 (11,608 bytes).
 
 ## Known limitations / caveats

@@ -160,6 +160,22 @@ def main():
             problems.append("shadow bitmap diff (non-platform) %d bytes" % bmp)
         if attr and not rng_scenario:
             problems.append("shadow attr diff %d bytes" % attr)
+        # HUD-sync assertion: port real row 22 must equal the
+        # shadow HUD row 21 byte-for-byte (regression: displayed
+        # score lagged one step when UpdateHud triggered on
+        # sc/hi/men changes instead of the shadow bitmap).
+        def hudrow(m, base, r):
+            out = b""
+            for py in range(8):
+                y = r * 8 + py
+                addr = base | ((y & 0xC0) << 5) | ((y & 7) << 8) | ((y & 0x38) << 2)
+                out += m[addr:addr + 32]
+            return out
+        hud_diff = sum(a != b for a, b in zip(hudrow(pm, 0x4000, 22),
+                                              hudrow(pm, 0x8000, 21)))
+        if hud_diff:
+            problems.append("HUD real row22 vs shadow row21 diff %d bytes"
+                            % hud_diff)
         real_attrs = sorted(set(pm[0x5800:0x5800 + 22 * 32]))
         if real_attrs != [0x38]:
             problems.append("port real attrs rows0-21 %s (want only 38)" %
