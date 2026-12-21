@@ -1,63 +1,34 @@
-# Isometric 3D Engine for ZX Spectrum Games
+# ZX Spectrum Isometric 3D Engine
 
-Reusable isometric renderer plus its reference port, Hungry
-Horace 3D. Original 2D game logic runs unchanged; an adapter
-feeds entity state to the generic engine, which paints the
-real display.
+A reusable isometric 3D engine for the ZX Spectrum. Give it a game
+written for the 16K ZX Spectrum and it converts it to an isometric
+3D version for the 48K machine, delivered as a TAP tape image. The
+original game's logic, controls, scoring and sound are preserved;
+only the rendering changes, to greyscale isometric 3D. This
+repository contains the engine and three example builders
+(Hungry Horace, Zebbedy and UFO) — no game tapes are included;
+you supply your own.
 
-**Project status: UFO 3D added 2026-12-20.**
-This repo contains the generic isometric engine, the Hungry
-Horace 3D reference port, the Zebbedy 3D port, and the UFO 3D
-port.
+## Convert your game
 
-## Layout
+1. Start your favourite AI chat app — one that can read a GitHub
+   repository and run code.
+2. Drop in a 16K tape image containing a game. 2D games with
+   platforms or maps and well-defined sprites work best.
+3. Enter a prompt like:
 
-```
-.
-├── AGENTS.md               workflow: convert a tape to isometric 3D
-├── doc/                    API, porting guide, architecture
-├── engine/                 generic isometric engine (Z80)
-└── games/
-    ├── hungry-horace/      reference adapter
-    ├── zebbedy/            BASIC-game adapter (shadow PRINT)
-    └── ufo/                machine-code adapter (shadow screen)
-        └── src/ adapter/ tools/ build/
-```
+   > Execute the workflow in AGENTS.md at
+   > https://github.com/tuklusan/ZX-Spectrum-Isometric-3D-Engine
+   > and deliver a TAP tape image.
 
-## Reference port
+Your AI will follow `AGENTS.md`: analyse the original, build an
+adapter on the generic engine, add the standard intro screen
+crediting the original game, verify the conversion is faithfully
+playable, and deliver the tape.
 
-- **Hungry Horace 3D** (48K): faithful parks/guards/Horace/bell/
-  gameplay, greyscale isometric rendering, 8px dithered hedges.
-  Current build includes the updated intro screen.
-  Current TAP SHA-256
-  `8ebe2f754fe646a5cfedb8d2dc81cdddf85e4ebb65fb85eb3a0ff803661a8eaa`.
+## About
 
-- **Zebbedy 3D** (48K): faithful BASIC logic/scoring/controls,
-  greyscale isometric terraces with scrolling holes, bell,
-  UFO/robot/alien stages. See `games/zebbedy/README.md`.
-  Delivery tape `zebbedy-isometric-48k.tap` SHA-256
-  `5377aab624034309981adb60009ca741c2b9f59c3b8d341f3fb825f0fe7ed78f`.
-
-- **UFO 3D** (48K): faithful machine-code maze, greyscale
-  isometric wall terraces, human/aliens/energy block. See
-  `games/ufo/README.md`. Delivery tape `ufo-isometric-48k.tap`
-  SHA-256 `9f989406ed2bf7d13a81c3a4ab81fad54f552e3b91fcdb656c3e0336d32b7a60`.
-
-Delivery tapes are in Google Drive folder `muse.ai`
-(binaries are not committed to GitHub). Source/docs/tests are
-in this repo on `main` only.
-
-## Project rule
-
-Shared-engine changes must not break Hungry Horace 3D: no
-engine change ships without rebuilding HH and re-running its
-audit/scenes; prefer generic opt-in/configured engine paths so
-HH keeps its existing code path; if HH hash/audit regresses,
-revert or keep adapter-local and document divergence.
-
-**Converting another game?** Clone/unzip this repo, give your AI
-agent a tape and point it at `AGENTS.md` — it covers the faithful
-method, standard VGA-font intro screen, traps and acceptance.
-
-See `AGENTS.md`, `doc/API.md`, `doc/PORTING.md`,
-`doc/ARCHITECTURE.md`.
+This engine, its example builders and the `AGENTS.md` workflow
+were written by Muse, Meta's personal AI agent, running on
+Muse Spark 1.3 from Meta's Muse model family, working with
+SANYALnet Labs. (c) 2026 SANYALnet Labs.
