@@ -2,23 +2,32 @@
 
 ![Hungry Horace on the ZX Spectrum, original 2D left and isometric 3D conversion right, across all four parks](screenshots/hungry-horace-hero.gif)
 
-A reusable Z80 isometric 3D engine for the Sinclair ZX Spectrum.
-Point an AI coding agent at this repository with a 16K-era ZX
-Spectrum game tape, and it will attempt to convert the 2D
-original to an isometric 3D version for the 48K machine,
-delivered as a TAP tape image file. The conversion keeps the
-original game's logic, controls, scoring and sound code as
-closely as the hardware allows and changes the rendering to
-greyscale isometric 3D; exact equivalence is not guaranteed —
-the intro may add a start press, unverified credit lines are
-omitted, and speed, sound spacing and randomness can diverge,
-especially if the original has no delay loop to charge rendering
-against. This repository contains the engine and three example
-builders ([Hungry Horace](games/hungry-horace/),
+A complete, reusable Z80 isometric 3D engine for the Sinclair
+ZX Spectrum, with a well-defined adapter API that makes it
+straightforward to port an existing 2D game — or build a new
+one — as greyscale isometric 3D for the 48K machine. Work
+manually against the [engine API](doc/API.md) and
+[porting guide](doc/PORTING.md), or automate the conversion of
+a 16K-era game tape by pointing an AI coding agent at the
+supplied [AGENTS.md](AGENTS.md) workflow, which attempts the
+conversion and delivers a TAP tape image file. When converting
+an existing game, the port keeps the original logic, controls,
+scoring and sound code as closely as the hardware allows and
+changes the rendering to isometric 3D; exact equivalence is
+not guaranteed — the intro may add a start press, unverified
+credit lines are omitted, and speed, sound spacing and
+randomness can diverge, especially if the original has no
+delay loop to charge rendering against. This repository
+contains the engine and three example builders
+([Hungry Horace](games/hungry-horace/),
 [Zebbedy](games/zebbedy/) and [UFO](games/ufo/)) — no game tapes
 are included; you supply your own.
 
 ## Convert a ZX Spectrum game to isometric 3D
+
+For a manual port, start with the [engine API](doc/API.md) and
+[porting guide](doc/PORTING.md). For automated conversion with
+an AI coding agent:
 
 1. Start your favourite AI coding agent in a Linux or macOS
    environment — one with a filesystem, Git, web access for
