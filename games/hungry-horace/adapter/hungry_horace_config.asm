@@ -3,13 +3,16 @@
 ;
 ; The original 1982 code runs unmodified in logic: it is patched only so
 ; that its 2D screen writes go to a shadow screen at $8000/$9800 instead
-; of the real display, and six call sites are hooked:
+; of the real display, and seven sites are hooked:
 ;   $6146 park draw   -> IsoParkDraw (build isometric background)
 ;   $624A delay/sound -> IsoFrame    (render dynamic objects, then delay)
 ;   $69CC delay loop  -> IsoDelay    (subtract renderer time from delay)
 ;   $6766 caught draw -> IsoCaught   (render during caught sequence)
 ;   $6C0F attr addr   -> IsoAttrAddr (real vs shadow attribute base)
-;   $604C intro       -> IsoTitle    (centred credit text, no banner)
+;   $604C intro       -> IsoTitle    (centred credit text, no banner;
+;                                     then JP $6086, the second step)
+;   $6086 title loop  -> IsoTitleDelay (pad for removed flashing
+;                                     attribute cycle; then JP $60AA)
 ; Entity positions, directions, animation, panic, bell, lunch, score and
 ; lives are read from the original variables; sprites are the original
 ; 16x16 bitmaps, billboarded into the isometric park.

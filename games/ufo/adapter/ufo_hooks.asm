@@ -4,7 +4,8 @@
 ; Original addresses: title $6117, scene draw $604D, music $621A,
 ; delay $6540, key read/player move $6276, print string $600C.
 
-; IntroHook replaces CALL $6117 (title) at $64E5.  Draws the standard
+; IntroHook replaces the CALL $6117 (title) operand at $64E6
+; (call instruction at $64E5).  Draws the standard
 ; VGA-font intro on the real screen, builds sprites, then re-enters
 ; the original title loop, which draws its checkerboard UFO banner
 ; into the shadow screen while cycling its colour attribute, beeping

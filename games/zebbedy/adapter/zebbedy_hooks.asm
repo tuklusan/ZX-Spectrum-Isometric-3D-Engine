@@ -668,10 +668,17 @@ PadDELoop:
 
 ; ----------------------------------------------------------------------------
 ; Shadow PRINT channel output.  A = character/control from ROM PRINT.
-; Replicates ROM upper-screen PRINT semantics into the shadow screen:
-; AT/INK/PAPER/FLASH/BRIGHT/INVERSE/CR (OVER/TAB unused by the
-; game and not faithfully implemented), temporary attributes reset
-; to ATTR_P at CR, UDG/block/ROM glyphs, wrap at column 32.
+; Implements the subset of ROM upper-screen PRINT the game uses,
+; into the shadow screen: printable ROM/block/UDG glyphs, AT,
+; INK/PAPER 0-7, FLASH/BRIGHT/INVERSE 0/1, CR (temporary
+; attributes reset to ATTR_P), comma and backspace, wrap at
+; column 32.  It is not full ROM PRINT semantics: no scrolling
+; (CR clamps at row 23, printing past row 23 is dropped), OVER's
+; parameter is consumed and ignored, TAB takes its column from
+; the second parameter byte AND 31 (see COParamTab), INK/PAPER
+; values above 7 are ignored (no transparent/contrast), and
+; other control codes are ignored.  OVER/TAB are unused by the
+; game; the divergences above are outside what it prints.
 ChannelOut:
         PUSH AF
         PUSH BC
@@ -818,7 +825,9 @@ COAtError:
 COParamTab:
         LD A,(ShCtrlN)
         OR A
-        JR NZ,CODone            ; second param (high) ignored
+        JR NZ,CODone            ; first param (low byte) ignored;
+                                ; column comes from the second
+                                ; (high) byte below, AND 31
         LD A,B
         AND 31
         LD (ShCol),A

@@ -33,7 +33,10 @@ Patch call sites, not logic:
   isometric background buffer).
 - Per-frame delay/sound call → adapter frame hook (`RenderDynamic`,
   then original code).
-- Delay loop → delay hook (subtract `IsoCostUnits`).
+- Delay loop, if the host has one → delay hook (subtract
+  `IsoCostUnits`). No delay loop (e.g. a BASIC host) means no
+  charging: the port runs slower, which must be measured and
+  disclosed.
 - Special sequences (caught, game over) → render once, then original.
 - Address-translation routines → shadow/real base selection.
 
@@ -74,9 +77,13 @@ if short deterministic scenarios match.
 
 ## 8. Timing calibration
 
-Measure loop-period median/mean/p95 original vs port. Calibrate
+Measure loop-period median/mean/p95 original vs port. Where a
+host delay loop can absorb the renderer cost, calibrate
 `IsoCostUnits` values (unchanged/HUD/changed, plus the
 checksum-changed/no-object-changed case, which the engine
-charges 0 for — see `API.md`) so median period
-matches. Accept mean spikes on multi-sprite movement frames and
-scene transitions; disclose them.
+charges 0 for — see `API.md`) so median period matches. Where
+it cannot (no delay loop, or a count already exhausted on busy
+frames), the port will run slower; measure by how much and
+disclose it rather than claiming the ~1% median target.
+Accept mean spikes on multi-sprite movement frames and scene
+transitions; disclose them.

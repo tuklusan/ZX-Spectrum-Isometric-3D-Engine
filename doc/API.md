@@ -22,8 +22,12 @@ engine (generic) ──► diff vs previous frame, restore changed
 ```
 
 Only rendering changes. Game logic, AI, scoring, sound and timing
-constants stay original. Renderer cost is charged against the host
-game's delay/wait loop (see Delay compensation).
+constants stay original. Where the host has a delay/wait loop
+with headroom, renderer cost is charged against it (see Timing
+model); a host with no delay loop, or one already exhausted,
+runs slower than the original by the renderer cost, which the
+adapter must measure and disclose (Zebbedy, a BASIC game with
+no delay loop, is ~21% slower in stage 1).
 
 ## Files
 
@@ -39,7 +43,8 @@ game's delay/wait loop (see Delay compensation).
 | `vga_font.asm` | VGA 8x8 font for the intro helper (IBM public domain) |
 
 Docs: `../AGENTS.md` (agent conversion workflow), `API.md` (this
-document), `PORTING.md`, `ARCHITECTURE.md` (all paths in this
+document), `PORTING.md`, `ARCHITECTURE.md`, and
+`../engine/README.md` (file index) (all paths in this
 document are relative to `doc/` unless stated).
 
 The Hungry Horace adapter lives in `../games/hungry-horace/adapter/` and is the reference
@@ -55,7 +60,7 @@ ISO_OBJECT_SIZE   EQU 16
 ISO_SPRITE_CACHE  EQU $D000    ; 80 bytes per cached sprite
 ISO_SPRITE_TABLE  EQU $7CC7    ; contiguous 32-byte 16x16 sprites
 ISO_SPRITE_COUNT  EQU 22       ; sprites in table
-ISO_SCREEN_BMP    EQU $4000
+ISO_SCREEN_BMP    EQU $4000    ; bitmap bases: page-aligned, see below
 ISO_SCREEN_ATTR   EQU $5800
 ISO_ORIGIN_X      EQU 124      ; projection origin (see below)
 ISO_ORIGIN_Y      EQU 26
@@ -65,6 +70,14 @@ TILE_STATE        EQU $CB00    ; adapter tile-map copy (768)
 OBJ_PREV          EQU $CE00    ; previous object list
 OBJ_CUR           EQU $CF00    ; current object list
 ```
+
+Bitmap bases must be 256-byte page-aligned (low byte `$00`):
+`ISO_SCREEN_BMP`, `BG_BMP` and any `DestBase` value. The
+engine's `ScreenAddr` uses only the high byte of `DestBase`
+(`DestBase+1`) when forming a Spectrum-layout bitmap address,
+so a non-page-aligned base would silently draw at the wrong
+page. Attribute bases (`ISO_SCREEN_ATTR`, `BG_ATTR`,
+`DestAttr`) are added in full and need no alignment.
 
 Memory needed: shadow screen (6912), renderer code/data,
 6912 background, 768 tile state, `ISO_MAX_OBJECTS*16*2` object
@@ -202,9 +215,11 @@ Limits: `ISO_OBJECT_SIZE` must be 16 (strides are hardcoded),
   `ForceDynamic=1`.
 - Frame hook — call `RenderDynamic` once per host main-loop
   iteration, then run the host's original delay/sound code.
-- Delay hook — subtract `IsoCostUnits` from the host delay count;
-  return immediately if nothing remains (never call a decrement-first
-  delay loop with BC=0).
+- Delay hook — where the host has a delay loop, subtract
+  `IsoCostUnits` from its count; return immediately if nothing
+  remains (never call a decrement-first delay loop with BC=0).
+  Hosts without a delay loop have no delay hook and simply run
+  slower; say so in the port's README with measured rates.
 
 ## Required adapter state variables
 
@@ -230,8 +245,9 @@ adapter uses it.
 3. Readable entity state: positions, directions, animation, visibility.
 4. A tile map or shadow screen the adapter can diff.
 5. 16×16 sprites (cell-major 32-byte format, or adapter conversion).
-6. A delay/wait routine to charge rendering against (optional but
-   recommended for speed fidelity).
+6. A delay/wait routine to charge rendering against (optional;
+   without one, or without headroom in it, the port runs slower
+   than the original and that must be disclosed, not hidden).
 7. Free memory for engine + background + cache (see Configuration).
 
 Typical integration patches only screen-write destinations (to a
@@ -247,11 +263,15 @@ units: checksum-unchanged frame +80, changed-object frame
 `OBJ_PREV` is not re-saved in that case). Any
 HUD charge is adapter-defined (Hungry Horace adds 150), so
 totals can be 230/1350, or 150 in the third case when the
-HUD charge applies. Calibrate per host. The delay hook
-subtracts the total from the
-original delay count, preserving original loop period as closely as
-practical. Literal cycle identity is impossible with a different
-renderer; median loop period within ~1% is achievable.
+HUD charge applies. Calibrate per host. Where the host delay
+loop has headroom, the delay hook subtracts the total from the
+original delay count, preserving the original loop period as
+closely as practical; where it does not (no delay loop, or a
+count already near exhaustion on busy frames), the uncharged
+remainder lengthens the loop and the port runs slower on those
+frames. Literal cycle identity is impossible with a different
+renderer; median loop period within ~1% is achievable only
+when the delay loop can absorb the renderer cost.
 
 ## Limitations
 

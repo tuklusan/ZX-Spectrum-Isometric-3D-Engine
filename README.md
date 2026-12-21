@@ -54,7 +54,8 @@ An adapter defines the engine configuration and state
 variables, then implements callbacks (`BuildObjects`,
 `UpdateTiles`, `StateChecksum`, `UpdateHud`,
 `AdapterExtraSprites`, sprite-index mapping) plus scene,
-frame and delay hooks. Each frame `RenderDynamic` updates
+frame hook, and a delay hook where the host has a delay loop
+to charge renderer cost against. Each frame `RenderDynamic` updates
 the HUD, skips object rendering when the adapter checksum is
 unchanged, and otherwise redraws changed 16x16 sprites in
 depth order, masked-OR over a static isometric background.

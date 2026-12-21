@@ -184,9 +184,11 @@ memory: largest contiguous block and total.
   every patched byte and why; the list should be small (HH: 30 rendering bytes + 12 intro bytes).
 - Hook call sites, not logic: scene draw → adapter scene hook;
   per-frame delay/sound call → frame hook (`RenderDynamic`, then
-  original code); delay loop → delay hook (subtract
-  `IsoCostUnits`; return immediately if nothing remains — never
-  call a decrement-first delay loop with BC=0, it wraps to 65535);
+  original code); delay loop, if the host has one → delay hook
+  (subtract `IsoCostUnits`; return immediately if nothing
+  remains — never call a decrement-first delay loop with BC=0,
+  it wraps to 65535; no delay loop means no charging and a
+  slower port, see Timing);
   special sequences (caught/game over) → render once, then
   original; address-translation routines → shadow/real selection.
   Watch for routines that take position offsets, not bitmap
@@ -253,7 +255,13 @@ attribution comment. Text, adjusted per game:
   never invent credits.
 
 ### 7. Timing
-Charge renderer cost against the host delay loop. The engine
+Where the host has a delay loop with headroom, charge renderer
+cost against it. A host with no delay loop (e.g. BASIC-paced
+Zebbedy) or a delay count already exhausted on busy frames
+cannot absorb the cost: the port then runs slower than the
+original, which must be measured and disclosed — the ~1%
+median target below applies only when charging is possible.
+The engine
 adds to `IsoCostUnits`: checksum-unchanged frame +80,
 changed-object frame +1200, and checksum-changed-but-no-
 object-changed frame +0 (`PrevStateSum` still advances and

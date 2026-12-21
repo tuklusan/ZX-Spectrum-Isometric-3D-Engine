@@ -10,7 +10,9 @@
 
 ; --- Configuration (adjust addresses/counts to host game) -------------------
 ;        ORG $9B00
-;BG_BMP            EQU $B000
+;BG_BMP            EQU $B000    ; bitmap bases (BG_BMP,
+;ISO_SCREEN_BMP, DestBase) must be 256-byte page-aligned:
+;ScreenAddr uses only DestBase's high byte (see ../doc/API.md)
 ;BG_ATTR           EQU $C800
 ;TILE_STATE        EQU $CB00
 ;OBJ_PREV          EQU $CE00
@@ -79,6 +81,7 @@
 ;CacheSrc:       DW 0
 ;CacheDst:       DW 0
 ;DestBase:       DW $4000    ; pattern/screen destination bitmap
+;                            ; (page-aligned, low byte $00)
 ;DestAttr:       DW $5800    ; pattern/screen destination attributes
 ;PatPtr:         DW 0        ; PatternBlit inputs (if included):
 ;PatLeft/PatTop/PatRows/PatRow: DB 0

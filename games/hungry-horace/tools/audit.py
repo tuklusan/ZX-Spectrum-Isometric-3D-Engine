@@ -1,4 +1,15 @@
 #!/usr/bin/env python3
+"""Scenario audit: paired original-vs-port runs, print-only.
+
+Each scenario runs the original and the port headlessly at the
+same main-loop count and prints both state reports for manual
+comparison.  This script makes no assertions and has no
+pass/fail exit status -- a clean run does not by itself prove
+equivalence.  The asserting audit is
+tools/audit_visual_behavior.py (48 scenarios, with the
+exemptions documented there).  Screenshots are written to
+analysis/audit-*.ppm for inspection.
+"""
 import os, subprocess, sys
 ROM=os.environ.get('ROM','48.rom')
 def run(name,patched=True,loops=200,keys='',poke_pc='',poke_loop='',frames=3000):

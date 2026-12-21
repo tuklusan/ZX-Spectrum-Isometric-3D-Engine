@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Transform the original Zebbedy tape into the isometric port inputs.
 
-Reads the user-supplied original .tap (never committed), verifies its
-blocks, and writes to build/:
+Reads the user-supplied original .tap (never committed), verifies
+every block checksum and the block headers (names, lengths, load
+addresses), and writes to build/:
   modified-basic.bin   original BASIC with rendering hooks only
   graphics.bin         original GRAPHICS block, unchanged
   zebcode-patched.bin  original ZEBCODE with scroll destinations
@@ -46,7 +47,11 @@ def parse_tap(data):
     while i < len(data):
         ln = struct.unpack("<H", data[i:i + 2])[0]
         blk = data[i + 2:i + 2 + ln]
-        assert len(blk) == ln and blk[0] in (0, 0xFF)
+        assert len(blk) == ln and len(blk) >= 2 and blk[0] in (0, 0xFF)
+        checksum = 0
+        for byte in blk:
+            checksum ^= byte
+        assert checksum == 0, "tape block checksum mismatch"
         blocks.append(blk[1:-1])                     # strip flag/checksum
         i += 2 + ln
     return blocks
@@ -185,9 +190,11 @@ def main():
     basic = blocks[1]
     assert len(basic) == basic_len
     assert blocks[2][0] == 3 and blocks[2][1:11].strip() == b"GRAPHICS"
+    assert struct.unpack("<HH", blocks[2][11:15]) == (168, 65368)
     graphics = blocks[3]
     assert len(graphics) == 168
     assert blocks[4][0] == 3 and blocks[4][1:11].strip() == b"ZEBCODE"
+    assert struct.unpack("<HH", blocks[4][11:15]) == (160, 32000)
     zebcode = bytearray(blocks[5])
     assert len(zebcode) == 160
 

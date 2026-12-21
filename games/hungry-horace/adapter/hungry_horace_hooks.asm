@@ -116,10 +116,12 @@ DBPark2:
         JP EngineDecompress
 
 ; ----------------------------------------------------------------------------
-; IsoTitle: replacement intro screen (hooked at original $604C).
-; The original flashing banner bitmaps and attribute colour cycle are
-; skipped; the original title loop (music sweep $6A77, attract timer,
-; press-any-key) runs unchanged from $60AA.  Simple centred text in
+; IsoTitle: replacement intro screen (hooked at original $604C,
+; which then jumps to $6086).  The original flashing banner
+; bitmaps and attribute colour cycle are skipped: $6086 is hooked
+; to IsoTitleDelay and then jumps to $60AA, from where the
+; original title loop (music sweep $6A77, attract timer,
+; press-any-key) runs unchanged.  Simple centred text in
 ; VGA 8x8 font (tuklusan/font8x8, IBM public domain VGA glyphs),
 ; greyscale attributes ($38, set by the original clear).
 IsoTitle:
@@ -181,9 +183,12 @@ ITPad:
         RET
 
 
-; IsoTitleDelay: pad each title-loop iteration by the cycle count of
-; the removed flashing attribute cycles (~6,820 T), preserving the
-; original title music tempo, attract timing and RNG/key alignment.
+; IsoTitleDelay: hooked at $6086 (reached first via the $604C
+; intro patch's JP $6086, then as the title loop's return point);
+; pad each title-loop iteration by the cycle count of the removed
+; flashing attribute cycles (~6,820 T), preserving the original
+; title music tempo, attract timing and RNG/key alignment.  The
+; patch at $6086 then jumps to $60AA.
 IsoTitleDelay:
         LD BC,262
 ITDLoop:

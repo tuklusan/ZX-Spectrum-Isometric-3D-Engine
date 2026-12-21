@@ -2,7 +2,9 @@
 """Patch the original UFO code block for the isometric port.
 
 Reads the user-supplied original tape (.tap or .tzx, never committed),
-verifies its blocks, and writes build/ufo-code-patched.bin plus
+verifies every block checksum and the BASIC/CODE block headers
+(names, lengths, load address), and writes
+build/ufo-code-patched.bin plus
 build/patches.txt.  Original logic, data, scoring, controls, sound
 and timing constants are unchanged; the 17 patches are rendering
 destinations (real screen -> shadow screen $8000/$9800), greyscale
@@ -19,14 +21,23 @@ CODE_BASE = 24500
 CODE_LEN = 1663
 
 
+def check_block(blk):
+    assert len(blk) >= 2 and blk[0] in (0, 0xFF), blk[:4]
+    checksum = 0
+    for byte in blk:
+        checksum ^= byte
+    assert checksum == 0, "tape block checksum mismatch"
+    return blk[1:-1]
+
+
 def tap_blocks(data):
     blocks = []
     i = 0
     while i < len(data):
         ln = struct.unpack("<H", data[i:i + 2])[0]
         blk = data[i + 2:i + 2 + ln]
-        assert len(blk) == ln and blk[0] in (0, 0xFF)
-        blocks.append(blk[1:-1])
+        assert len(blk) == ln, "truncated .tap block"
+        blocks.append(check_block(blk))
         i += 2 + ln
     return blocks
 
@@ -39,7 +50,7 @@ def tzx_blocks(data):
         bid = data[i]
         if bid == 0x10:
             ln = struct.unpack("<H", data[i + 3:i + 5])[0]
-            blocks.append(data[i + 6:i + 4 + ln])
+            blocks.append(check_block(data[i + 5:i + 5 + ln]))
             i += 5 + ln
         elif bid == 0x20:  # pause
             i += 3
@@ -47,16 +58,23 @@ def tzx_blocks(data):
             i += 10
         elif bid == 0x30:  # text description
             i += 2 + data[i + 1]
-        elif bid in (0x32, 0x35):  # archive info / custom info
+        elif bid == 0x32:  # archive info: word length + data
             i += 3 + struct.unpack("<H", data[i + 1:i + 3])[0]
+        elif bid == 0x35:  # custom info: 16-byte ID, dword length
+            i += 1 + 16 + 4 + struct.unpack("<I", data[i + 17:i + 21])[0]
         elif bid == 0x33:  # hardware type
             i += 2 + 3 * data[i + 1]
         elif bid == 0x21:  # group start
             i += 2 + data[i + 1]
         elif bid in (0x22, 0x25, 0x27):  # group/loop end, return
             i += 1
-        elif bid in (0x23, 0x24, 0x26, 0x2A, 0x2B):  # jump/loop/call/stop
+        elif bid in (0x23, 0x24):  # jump / loop start: one word
             i += 3
+        elif bid == 0x26:  # call sequence: word count + word offsets
+            i += 3 + 2 * struct.unpack("<H", data[i + 1:i + 3])[0]
+        elif bid in (0x2A, 0x2B):  # stop-if-48K / set signal level:
+            # dword length, then that many bytes (0 / 1 respectively)
+            i += 5 + struct.unpack("<I", data[i + 1:i + 5])[0]
         elif bid == 0x28:  # select block
             i += 3 + struct.unpack("<H", data[i + 1:i + 3])[0]
         elif bid == 0x31:  # message block
@@ -81,6 +99,10 @@ def main():
     blocks = tzx_blocks(data) if data[:8] == b"ZXTape!\x1a" else tap_blocks(data)
     # BASIC "UFO" (469) + CODE "c" 24500,1663
     assert len(blocks) == 4, len(blocks)
+    basic_hdr = blocks[0]
+    assert basic_hdr[0] == 0 and basic_hdr[1:11].strip() == b"UFO", basic_hdr[:12]
+    assert struct.unpack("<H", basic_hdr[11:13])[0] == 469
+    assert len(blocks[1]) == 469
     hdr = blocks[2]
     assert hdr[0] == 3 and hdr[1:2] == b"c", hdr[:12]
     length, start = struct.unpack("<HH", hdr[11:15])

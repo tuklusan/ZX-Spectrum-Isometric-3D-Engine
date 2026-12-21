@@ -67,13 +67,17 @@ redistribute it or the extracted original data.
 - `$6146` park draw call -> `IsoParkDraw`
 - `$624A` delay/bell-sound call -> `IsoFrame` (renders, then jumps to
   the original delay/sound routine)
-- `$69CC` delay-loop call -> `IsoDelay` (subtracts renderer time from
-  the original delay count)
+- `$69CC` delay-loop call -> `IsoDelay` (subtracts the estimated
+  renderer cost from the original delay count, where the count
+  has headroom; busy frames can still run long, see Timing)
 - `$6766` caught-sequence Horace draw -> `IsoCaught`
-- `$604C` intro/banner draw -> `IsoTitle` (centred VGA-font
-  credit text; original title music/attract/key loop unchanged,
-  cycle-padded), and title-loop iteration padded by
-  `IsoTitleDelay` for the removed flashing attribute cycles
+- Title route, two steps: `$604C` intro/banner draw ->
+  `CALL IsoTitle; JP $6086` (centred VGA-font credit text), then
+  `$6086` (the removed flashing attribute cycle's entry, also
+  the title loop's return point) -> `CALL IsoTitleDelay;
+  JP $60AA`, padding each title-loop iteration for the removed
+  flashing attribute cycles; original title music/attract/key
+  loop then runs from `$60AA` unchanged
 - `$6C0F` attribute-address routine -> `IsoAttrAddr`, which maps
   gameplay position offsets and the shadow bitmap to shadow attributes
   `$9800`, while the title screen's real bitmap address still maps to
@@ -227,14 +231,16 @@ Build inputs not in this repo (distribution constraints):
 `src/backgrounds.bin`. Supply your own exact original Hungry
 Horace tape (standard-speed `.tap` or `.tzx`) and the builder
 extracts/generates them. Note what the builder does and does
-not verify: `tools/extract_original.py` checks each tape
+does not verify: `tools/extract_original.py` checks each tape
 block's checksum (self-consistency) and matches the two CODE
-blocks by header type, length and load address only, and
-`tools/make_patched.py` patches fixed addresses without
-asserting the original bytes there. A different revision or
-another tape with the same block layout would therefore be
-patched silently; the expected tape hash in Status below is
-only produced from the exact original.
+blocks by header type, length and load address only (block
+names are not checked), and `tools/make_patched.py` asserts the
+original screen-destination operands and greyscale constants
+it overwrites, but not the hook call sites' original operands
+or the rest of the code. A different revision with the same
+block layout and those operands would therefore still be
+patched; the expected tape hash in Status below is only
+produced from the exact original.
 
 ```sh
 cd games/hungry-horace
@@ -245,9 +251,11 @@ make test ORIGINAL=/path/to/HungryHorace.tzx ROM=/path/to/48.rom
 Defaults if the arguments are omitted: `ORIGINAL=HungryHorace.tzx`
 and `ROM=48.rom` in this directory. `make test` is a 900-frame
 smoke run, not the paired audit; the paired audits are
-`tools/audit.py` (scenario audit) and
-`tools/audit_visual_behavior.py` (48-scenario visual audit),
-both run as below with `ROM=` set.
+`tools/audit.py` (print-only scenario runs for manual
+comparison, no assertions) and
+`tools/audit_visual_behavior.py` (48-scenario asserting visual
+audit, exemptions in its docstring), both run as below with
+`ROM=` set.
 
 `tools/extract_original.py` reads a standard-speed `.tap`/`.tzx`,
 verifies block checksums, and extracts the loading screen
@@ -301,7 +309,8 @@ instead of flashing black/white against the game sound writes.
 Building from the original tape as above produces
 `hungry-horace-isometric-48k.tap` with SHA-256
 `182d00dddc2b97c305deee61ca0de99badc0a0ee768b6d4e2a4cda992fc67031`
-(VGA-font credit intro, BORDCR border fix). The tape is not in
+(VGA-font credit intro, BORDCR border fix, 2026-12-21 lunch
+dead-code fix). The tape is not in
 this repo. Known limitations: isometric view smaller than 2D,
 greyscale only, no true foreground occlusion. To convert
 another game, follow `../../AGENTS.md`.

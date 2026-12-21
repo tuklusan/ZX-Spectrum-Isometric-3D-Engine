@@ -8,10 +8,15 @@ the original random routine reads) and optional memory pokes to
 reach states deterministically (POKE; screen addresses are given in
 original terms and translated to the port shadow screen).
 
-Strict scenarios must match exactly: headline state, alien slots,
-and the port shadow screen byte-for-byte against the original real
-screen (bitmap + attributes).  The port real display attributes
-must be only $38 (greyscale) with a white border.
+Strict scenarios (strict_shadow=True) must match exactly:
+headline state, alien slots, loop count, and the port shadow
+screen byte-for-byte against the original real screen (bitmap
++ attributes).  Exemption: game-over is not strict_shadow --
+its shadow-screen diff is reported but not failed, and its
+loop counts need only equal each other, not the target (state
+and alien slots are still compared).  In every scenario the
+port real display attributes must be only $38 (greyscale)
+with a white border.
 
 Usage: audit.py ORIGINAL.tap PORT.tap
 Env: ROM (default 48.rom; supply your own 48K ROM), SHOTDIR

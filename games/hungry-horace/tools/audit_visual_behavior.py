@@ -3,9 +3,15 @@
 
 Paired runs stop after the same number of original main-loop iterations.
 State lines (play/park/score/Horace/bell/panic/lunch/guards/vars) must
-match exactly unless a scenario is marked rng_ok (guard AI reads a
-timing-dependent RNG pointer, so guard positions can legitimately
-diverge over long runs). Checks implemented here: greyscale real
+match exactly, with these exemptions: in rng_ok scenarios guard
+records and the lunch timer may diverge without failing (guard AI
+reads a timing-dependent RNG pointer, so guard positions can
+legitimately diverge over long runs; the diff is still printed,
+marked rng-ok), and in every scenario the vars line's move= and
+guardSpeed= fields are normalised away before comparison.
+Timing lines are printed, not compared; real attributes are
+checked greyscale ($38/$B8) on the port only, not compared
+against the original. Checks implemented here: greyscale real
 attributes ($38/$B8 only), expected headline-state fragments, and
 renderer lunch visibility (lunch-drop must show a visible type-1
 object in slot 1 with IsoLunchPos set; lunch-eat must clear it).

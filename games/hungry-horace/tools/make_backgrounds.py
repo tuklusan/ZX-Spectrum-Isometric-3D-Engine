@@ -4,8 +4,10 @@
 Hedges use the original wall-segment geometry (pattern columns
 mostly 8 pixels thick vertically, 2-12 at segment ends/corners;
 hedge_rows adds one pixel below columns thinner than 8), then
-checkerboard dithered (top edge solid) in black on grey. Flowers,
-exits are solid black isometric arrows; gate openings are blank like the original. Every attribute byte is $38.
+checkerboard dithered (top edge solid) in black on grey. Flowers
+are solid black crosses, exits solid black isometric arrows
+(pointing east, screen down-right); gate openings are blank
+like the original. Every attribute byte is $38.
 
 Output is RLE-compressed for the renderer decompressor:
   control 0..127   literal run, length control+1

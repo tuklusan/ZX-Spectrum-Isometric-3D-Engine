@@ -83,10 +83,10 @@ mirroring the Hungry Horace shadow-screen method:
   paths and hashes.
 
 `tools/make_patched.py` regenerates the patched code from the
-user-supplied original tape (.tap or .tzx) and asserts the code
-block name/size and every patched byte (block checksums and
-the BASIC block are not asserted). Original and delivery tapes
-are never committed.
+user-supplied original tape (.tap or .tzx), verifies every tape
+block checksum, asserts the BASIC (`UFO`, 469 bytes) and code
+(`c`, 24500,1663) block headers and every patched byte. Original
+and delivery tapes are never committed.
 
 ## Memory map
 
@@ -94,8 +94,9 @@ are never committed.
 $4000-$57FF real bitmap          $5800-$5AFF real attributes
 $5B00-$5B1F original game variables (score/human/aliens...)
 $5FB3       original stack top (below the code, as original)
-$5FB4-$662B original UFO code (17 rendering patches only)
-$662C-$7FFF free (6,612 bytes, largest contiguous block)
+$5FB4-$6632 original UFO code (17 rendering patches only;
+24500 + 1663 - 1 = $6632)
+$6633-$7FFF free (6,605 bytes, largest contiguous block)
 $8000-$97FF shadow bitmap        $9800-$9AFF shadow attributes
 $9B00-$AD87 renderer (4,744 bytes: code, patterns, intro, font)
 $AD88-$BFFF free (4,728 bytes)
@@ -108,7 +109,8 @@ $E800-$E8DF sprite table built at setup from the original UDGs
 $E8E0-$FFFF free (5,920 bytes)
 ```
 
-Total free in the three gaps above: 17,260 bytes.
+Total free in the three gaps above: 17,253 bytes
+(6,605 + 4,728 + 5,920).
 
 ## Build
 
@@ -129,7 +131,7 @@ libz80ex (audit harness), the Fuse emulator
 (`ROM=/path/to/48.rom`). See `../../AGENTS.md` Toolchain.
 
 The builder needs the exact original UFO tape (block
-layout asserted); it accepts `.tap` and standard-speed
+checksums and layout asserted); it accepts `.tap` and standard-speed
 `.tzx`, but the paired audit (`make test`) parses TAP blocks,
 so audit with the `.tap` form (2,182 bytes, SHA-256
 `88226d21485d335d4cb3f5e0ed8f7bccf5699646b0c3a944796420780c236611`).
@@ -145,12 +147,14 @@ entries at $6276, loop-aligned scripted keys, forced RNG seed):
 **14/14 scenarios ok**, repeated fresh with zero defects.
 Scenarios: no-input, move right, right edge, left blocked, up
 corridor, up wall-blocked, down no-deposit, energy pickup
-(x2, powered), kill + deposit, death, game over, time-up to
+level 5, time-up to
 level 2, level-5 aliens, 300-step long play. In strict
-scenarios the port shadow screen matches the original real
-screen byte-for-byte (bitmap and attributes) and headline state
+scenarios (all but game-over, whose shadow diff is
+reported-not-failed; see the audit docstring) the port shadow
+screen matches the original real screen byte-for-byte (bitmap
+and attributes) and headline state
 (score/lives/time/human/energy/alien slots/flags/deposited)
-matches exactly. Real-display attributes are only `$38` and the
+matches exactly in every scenario. Real-display attributes are only `$38` and the
 border is white. The 0=HALT key was also exercised manually on
 both versions (frame-timed keys).
 

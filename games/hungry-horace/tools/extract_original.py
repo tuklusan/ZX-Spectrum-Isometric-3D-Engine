@@ -8,7 +8,8 @@ Hungry Horace and writes, next to this game tree:
   analysis/code.bin     game code/data, 8267 bytes, CODE at $5FB5
 
 Blocks are matched by their tape headers (type CODE, length, load
-address) and every block checksum is verified. The extracted files
+address; block names are not checked) and every block checksum is
+verified. The extracted files
 are original game data: they are build inputs only and must not be
 committed to the repository or redistributed.
 
@@ -59,17 +60,32 @@ def tzx_blocks(data):
             i += 9
         elif block_id == 0x30:  # text description
             i += 1 + data[i]
-        elif block_id in (0x32, 0x35):  # archive info / custom info
+        elif block_id == 0x32:  # archive info: word length + data
             (length,) = struct.unpack_from("<H", data, i)
             i += 2 + length
+        elif block_id == 0x35:  # custom info: 16-byte ID, dword
+            # length, then that many data bytes
+            (length,) = struct.unpack_from("<I", data, i + 16)
+            i += 16 + 4 + length
         elif block_id == 0x33:  # hardware type
             i += 1 + 3 * data[i]
         elif block_id == 0x21:  # group start
             i += 1 + data[i]
         elif block_id in (0x22, 0x27):  # group end / return from sequence
             pass
-        elif block_id in (0x23, 0x24, 0x26, 0x2A, 0x2B):  # jump/loop/call/stop
+        elif block_id in (0x23, 0x24):  # jump / loop start: one word
             i += 2
+        elif block_id == 0x26:  # call sequence: word count, then
+            # that many word offsets
+            (count,) = struct.unpack_from("<H", data, i)
+            i += 2 + 2 * count
+        elif block_id == 0x2A:  # stop tape if 48K: dword length
+            (length,) = struct.unpack_from("<I", data, i)
+            i += 4 + length
+        elif block_id == 0x2B:  # set signal level: dword length
+            # (1) plus that many bytes (the level byte)
+            (length,) = struct.unpack_from("<I", data, i)
+            i += 4 + length
         elif block_id == 0x25:  # loop end
             pass
         elif block_id == 0x28:  # select block

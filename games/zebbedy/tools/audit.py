@@ -10,10 +10,17 @@ and the port shadow screen against the original real screen.
 Known accepted divergence: hole positions are seeded from the
 Spectrum FRAMES/RND state at setup, so they differ between runs
 (original load timing vs port intro key-press timing) exactly as
-they would between two original loads.  Platform-row bitmap bytes
-therefore differ at the two hole cells per row; everything else in
-the shadow screen must match byte-for-byte, and headline variables
-must match in scenarios that do not depend on hole position.
+they would between two original loads.  Exemptions from the
+byte-for-byte shadow comparison (rows 0-21 only; rows 22-23 are
+not compared): platform-row bitmap bytes in every scenario
+(the hole cells), and the whole non-platform bitmap/attribute
+diff in the RNG scenarios jump, jump-hold, stage3-robot and
+stage4-alien (reported, not failed).  Headline variables are
+compared only in compare_vars scenarios, always excluding q
+(the stage-2 UFO position), and excluding men in jump
+(hole-RNG death timing).  Loop counts must match the target
+and port real attributes in rows 0-21 must be only $38 in
+every scenario.
 
 Usage: audit.py ORIGINAL.tap PORT.tap
 Env: ROM (default 48.rom; supply your own 48K ROM), SHOTDIR

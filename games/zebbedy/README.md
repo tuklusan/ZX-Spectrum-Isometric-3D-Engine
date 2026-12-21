@@ -45,13 +45,15 @@ rendering, mirroring the Hungry Horace shadow-screen method:
   renderer, GRAPHICS and patched ZEBCODE, run intro+setup,
   then GO TO 40. Original line 30 (LOAD/CLEAR) becomes a REM.
 * At setup the ROM "S" channel output routine is replaced by
-  the adapter's `ChannelOut`, so every BASIC `PRINT` draws
-  into a shadow screen at `$8000`/`$9800` with original
-  AT/INK/PAPER/FLASH/BRIGHT/INVERSE semantics, ROM
-  font, block graphics and UDGs. (OVER and TAB are not used
-  by the game and are not faithfully implemented: the OVER
-  parameter is consumed and ignored, and TAB takes its column
-  from the second parameter byte.) The INPUT prompt still uses
+  adapter's `ChannelOut`, so every BASIC `PRINT` draws
+  into a shadow screen at `$8000`/`$9800`, implementing the
+  subset of ROM PRINT the game uses (AT, INK/PAPER 0-7,
+  FLASH/BRIGHT/INVERSE 0/1, CR, comma, backspace; ROM font,
+  block graphics and UDGs). It is not full ROM PRINT
+  semantics: no scrolling, OVER's parameter is consumed and
+  ignored, TAB (unused by the game, like OVER) takes its
+  column from the second parameter byte AND 31, and INK/PAPER
+  above 7 are ignored. The INPUT prompt still uses
   the lower-screen channel and appears on the real display.
 * `SCREEN$`/`ATTR` reads (lines 140, 150, 260, 270, 380, 390,
   440, 460) become USR calls reading the same shadow screen,
@@ -78,10 +80,10 @@ rendering, mirroring the Hungry Horace shadow-screen method:
   this port; Hungry Horace keeps its existing code path.
 
 `tools/make_patched.py` regenerates the modified BASIC and
-patched ZEBCODE from the user-supplied original tape and
-asserts the BASIC block name/size and every scroll operand
-(GRAPHICS/ZEBCODE load addresses and block checksums are not
-asserted); the full
+patched ZEBCODE from the user-supplied original tape, verifies
+every tape block checksum, and asserts the BASIC/GRAPHICS/
+ZEBCODE block names, lengths and load addresses and every
+scroll operand; the full
 patch list is written to `build/patches.txt` (30 patches).
 Original and delivery tapes are never committed.
 
@@ -129,8 +131,8 @@ libz80ex (audit harness), the Fuse emulator
 (`ROM=/path/to/48.rom`). See `../../AGENTS.md` Toolchain.
 
 The builder needs the exact original Zebbedy `.tap` (block
-names/sizes are asserted; `.tzx` is not accepted by this
-builder). Note the original tape loads its GRAPHICS/UDG block
+checksums, names, sizes and load addresses are asserted;
+`.tzx` is not accepted by this builder). Note the original tape loads its GRAPHICS/UDG block
 at 65368 (`$FF58`), so the supplied original itself needs a
 48K machine to load, even though the game is a 16K-era
 type-in. Building produces `build/zebbedy-isometric-48k.tap`,
@@ -145,11 +147,14 @@ equal main-loop counts by scroll-routine entries, loop-aligned
 scripted keys): **12/12 scenarios ok**, repeated fresh with
 zero defects. Scenarios: no-input, move left/right, wrap,
 jump, jump-hold, bell -> stage 2, stage 2 UFO, stage 3 robot,
-stage 4 alien/beams, death, 300-loop long play. In strict
-scenarios the port shadow screen matches the original real
-screen byte-for-byte (bitmap rows 0-21 and attributes) except
-the platform-row hole cells, and headline variables
-(score/men/stage/x/y) match exactly. Real-display attributes
+stage 4 alien/beams, death, 300-loop long play. Outside the
+exemptions in the audit docstring (platform-row hole cells in
+every scenario; shadow diffs reported-not-failed in the RNG
+scenarios jump/jump-hold/stage3/stage4; variables compared
+only in compare_vars scenarios, excluding q and, in jump,
+men), the port shadow screen matches the original real
+screen byte-for-byte (bitmap rows 0-21 and attributes) and
+headline variables match exactly. Real-display attributes
 in rows 0-21 are only `$38` (greyscale).
 
 Screenshots inspected in the harness: intro, stage 1 gameplay

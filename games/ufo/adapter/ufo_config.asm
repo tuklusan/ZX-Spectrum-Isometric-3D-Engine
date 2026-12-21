@@ -30,7 +30,8 @@
 ;   $4000-$57FF real bitmap          $5800-$5AFF real attributes
 ;   $5B00-$5B1F original game variables (score/player/aliens...)
 ;   $5FB3       original stack top (below the code, as original)
-;   $5FB4-$662B original UFO code (rendering patches only)
+;   $5FB4-$6632 original UFO code (rendering patches only)
+;   $6633-$7FFF free (6,605 bytes, largest contiguous block)
 ;   $8000-$97FF shadow bitmap        $9800-$9AFF shadow attributes
 ;   $9B00-      this renderer (code, patterns, intro, font)
 ;   $C000-$D7FF isometric background bitmap

@@ -174,6 +174,8 @@ PBClear:
 
 ; ----------------------------------------------------------------------------
 ScreenAddr:                     ; B=x pix, C=y pix, DestBase set -> HL
+                                ; DestBase must be page-aligned
+                                ; (only its high byte is used)
         LD A,C
         SRL A
         SRL A
